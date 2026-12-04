@@ -14,12 +14,18 @@ function getTimeOfDayLabel(jamMulai = '08.00') {
   return 'malam';
 }
 
+function getOnlinePlatformName(link = '') {
+  const lower = String(link || '').toLowerCase();
+  if (lower.includes('meet.google.com')) return 'Google Meet';
+  if (lower.includes('zoom.us') || lower.includes('zoom.com')) return 'Zoom Meeting';
+  if (lower.includes('teams.microsoft.com') || lower.includes('teams.live.com')) return 'Microsoft Teams';
+  return 'Zoom / Online';
+}
+
 function formatOnlineMeetingBlock(zoomObj) {
   if (!zoomObj || !zoomObj.link) return '';
-  const isMeet =
-    zoomObj.link.includes('meet.google.com') ||
-    (zoomObj.topik && zoomObj.topik.toLowerCase().includes('google meet'));
-  const platformName = isMeet ? 'Google Meet' : 'Zoom Meeting';
+  const isMeet = String(zoomObj.link || '').toLowerCase().includes('meet.google.com');
+  const platformName = getOnlinePlatformName(zoomObj.link);
 
   let block = `📍 *Metode:* 🌐 *ONLINE (${platformName})*\n`;
   block += `🔗 *Link:* ${zoomObj.link}\n`;
@@ -278,10 +284,9 @@ Perintah yang tersedia:
  * Format info link online & ruangan
  */
 export function formatZoomSearchResult(results, defaultZoom, defaultRuangan) {
-  const isMeet =
-    defaultZoom?.link?.includes('meet.google.com') ||
-    (defaultZoom?.topik && defaultZoom.topik.toLowerCase().includes('google meet'));
-  const platformName = isMeet ? 'Google Meet' : 'Zoom Meeting';
+  const link = defaultZoom?.link || '';
+  const isMeet = String(link).toLowerCase().includes('meet.google.com');
+  const platformName = getOnlinePlatformName(link);
 
   let msg = `🔗 *INFORMASI LINK PERKULIAHAN DARING & RUANGAN* 🔗\n`;
   msg += `🏛️ *Magister Ilmu Komunikasi FISIP ULM*\n`;

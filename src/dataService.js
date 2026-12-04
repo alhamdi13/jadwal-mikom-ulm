@@ -265,14 +265,39 @@ function loadLocalJsonFallback() {
 }
 
 /**
+ * Membangun objek default_zoom yang konsisten dari payload API Google Sheet
+ */
+function buildZoomFromSheetPayload(data, fallbackZoom = DEFAULT_META.default_zoom) {
+  const settings = data?.settings || {};
+  const rawZoom = data?.default_zoom || {};
+  const link = String(settings.zoom_link || rawZoom.link || fallbackZoom?.link || '').trim();
+  const isMeet = link.toLowerCase().includes('meet.google.com');
+  const meetingId = String(
+    settings.zoom_meeting_id || rawZoom.meeting_id || fallbackZoom?.meeting_id || '-'
+  ).trim();
+  const passcode = String(
+    settings.zoom_passcode || rawZoom.passcode || fallbackZoom?.passcode || '-'
+  ).trim();
+
+  return {
+    topik: isMeet ? 'Google Meet MIKOM FISIP ULM' : 'Zoom Meeting MIKOM FISIP ULM',
+    link: link || fallbackZoom?.link || '',
+    meeting_id: meetingId || '-',
+    passcode: passcode || '-'
+  };
+}
+
+/**
  * Memuat data jadwal:
  * 1. Google Apps Script JSON API (googleSheetApiUrl) -> Prioritas utama
  * 2. Google Sheet CSV Publik (googleSheetCsvUrl)    -> Alternatif tanpa Apps Script
  * 3. Fallback lokal (data/jadwal_kuliah.json)       -> Jika Sheet belum diisi / offline
+ *    (Tetap menerapkan PengaturanKelas seperti Link Meet/Zoom & Ruangan dari Google Sheet!)
  */
 export async function loadScheduleData() {
   const apiUrl = config.dataSource?.googleSheetApiUrl;
   const csvUrl = config.dataSource?.googleSheetCsvUrl;
+  let sheetOverrides = null;
 
   // 1. Coba ambil dari Google Apps Script JSON Web App
   if (apiUrl) {
@@ -281,26 +306,41 @@ export async function loadScheduleData() {
       const res = await axios.get(apiUrl, { timeout: 15000, maxRedirects: 5 });
       const data = res.data;
 
-      if (data && Array.isArray(data.jadwal_pertemuan) && data.jadwal_pertemuan.length > 0) {
-        console.log(`[DataService] Berhasil memuat ${data.jadwal_pertemuan.length} pertemuan dari Google Sheet.`);
-        return {
-          ...DEFAULT_META,
-          ...data,
-          source: 'google_sheet_api',
+      if (data && typeof data === 'object' && !data.error) {
+        const syncedRoom = String(
+          data.settings?.default_ruangan || data.default_ruangan || ''
+        ).trim();
+        const syncedZoom = buildZoomFromSheetPayload(data);
+
+        sheetOverrides = {
           sheetUrl: data.sheetUrl || config.dataSource?.sheetEditUrl || '',
-          default_zoom: data.default_zoom || DEFAULT_META.default_zoom,
-          daftar_dosen: data.daftar_dosen || [],
-          jadwal_pertemuan: data.jadwal_pertemuan.map(item => ({
-            ...item,
-            tanggal: String(item.tanggal || '').trim(),
-            jam_mulai: normalizeTime(item.jam_mulai),
-            jam_selesai: normalizeTime(item.jam_selesai),
-            no_hp: normalizePhone(item.no_hp),
-            status: normalizeStatus(item.status)
-          }))
+          ...(syncedRoom ? { default_ruangan: syncedRoom } : {}),
+          ...(syncedZoom.link ? { default_zoom: syncedZoom } : {}),
+          ...(Array.isArray(data.daftar_dosen) && data.daftar_dosen.length > 0
+            ? { daftar_dosen: data.daftar_dosen }
+            : {})
         };
+
+        if (Array.isArray(data.jadwal_pertemuan) && data.jadwal_pertemuan.length > 0) {
+          console.log(`[DataService] Berhasil memuat ${data.jadwal_pertemuan.length} pertemuan dari Google Sheet.`);
+          return {
+            ...DEFAULT_META,
+            ...data,
+            ...sheetOverrides,
+            source: 'google_sheet_api',
+            jadwal_pertemuan: data.jadwal_pertemuan.map(item => ({
+              ...item,
+              tanggal: String(item.tanggal || '').trim(),
+              jam_mulai: normalizeTime(item.jam_mulai),
+              jam_selesai: normalizeTime(item.jam_selesai),
+              no_hp: normalizePhone(item.no_hp),
+              status: normalizeStatus(item.status)
+            }))
+          };
+        }
+
+        console.warn('[DataService] Tab Jadwal di Google Sheet masih kosong; memakai jadwal lokal dengan PengaturanKelas (Link Meet/Zoom & Ruang) terbaru dari Google Sheet.');
       }
-      console.warn('[DataService] Tab Jadwal di Google Sheet masih kosong atau belum di-update, beralih ke fallback lokal.');
     } catch (err) {
       console.warn(`[DataService] Gagal mengakses Google Sheet API (${err.message}), beralih ke fallback lokal.`);
     }
@@ -314,7 +354,7 @@ export async function loadScheduleData() {
       const rows = parseCsvRows(String(res.data || ''));
       if (rows.length > 1) {
         const localFallback = loadLocalJsonFallback();
-        const dosenList = localFallback.daftar_dosen || [];
+        const dosenList = sheetOverrides?.daftar_dosen || localFallback.daftar_dosen || [];
 
         const jadwalPertemuan = rows.slice(1).map(cols => {
           const dosenNama = cols[4] || '';
@@ -338,8 +378,9 @@ export async function loadScheduleData() {
         console.log(`[DataService] Berhasil memuat ${jadwalPertemuan.length} pertemuan dari Google Sheet CSV.`);
         return {
           ...localFallback,
+          ...(sheetOverrides || {}),
           source: 'google_sheet_csv',
-          sheetUrl: config.dataSource?.sheetEditUrl || '',
+          sheetUrl: sheetOverrides?.sheetUrl || config.dataSource?.sheetEditUrl || '',
           jadwal_pertemuan: jadwalPertemuan
         };
       }
@@ -348,9 +389,17 @@ export async function loadScheduleData() {
     }
   }
 
-  // 3. Fallback lokal
+  // 3. Fallback lokal (tetap membawa PengaturanKelas dari Google Sheet bila tersedia)
   console.log('[DataService] Menggunakan data jadwal lokal (data/jadwal_kuliah.json).');
-  return loadLocalJsonFallback();
+  const localFallback = loadLocalJsonFallback();
+  if (sheetOverrides) {
+    return {
+      ...localFallback,
+      ...sheetOverrides,
+      source: 'local_json_with_sheet_settings'
+    };
+  }
+  return localFallback;
 }
 
 /**

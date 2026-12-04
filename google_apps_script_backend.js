@@ -73,6 +73,7 @@ function setupAllSheets() {
   configSheet.getRange(1, 1, 1, configHeaders.length).setValues([configHeaders]);
   configSheet.getRange(1, 1, 1, configHeaders.length).setFontWeight('bold').setBackground('#4338ca').setFontColor('#ffffff');
   configSheet.setFrozenRows(1);
+  configSheet.getRange('B2:B30').setNumberFormat('@');
   if (configSheet.getLastRow() <= 1) {
     const now = new Date().toISOString();
     const defaultCfg = [
@@ -362,7 +363,9 @@ function doGet(e) {
       angkatan: settings.angkatan || '2026',
       default_ruangan: settings.default_ruangan || 'G1.103',
       default_zoom: {
-        topik: 'Perkuliahan Daring MIKOM FISIP ULM',
+        topik: (settings.zoom_link || '').toLowerCase().indexOf('meet.google.com') !== -1
+          ? 'Google Meet MIKOM FISIP ULM'
+          : 'Zoom Meeting MIKOM FISIP ULM',
         link: settings.zoom_link || 'https://meet.google.com/zgx-yozw-boh',
         meeting_id: settings.zoom_meeting_id || '-',
         passcode: settings.zoom_passcode || '-'
@@ -464,19 +467,28 @@ function doPost(e) {
       return jsonResponse({ status: 'success', message: 'Penyesuaian jadwal disimpan ke Google Sheet' });
     }
 
-    // C. Simpan Pengaturan Ruang & Zoom
+    // C. Simpan Pengaturan Ruang & Zoom / Google Meet
     if (targetType === 'settings' || postData.settings) {
       const configSheet = ss.getSheetByName(SHEET_PENGATURAN) || ss.insertSheet(SHEET_PENGATURAN);
+      if (configSheet.getLastRow() < 1) {
+        const configHeaders = ['kunci', 'nilai', 'keterangan', 'updatedAt'];
+        configSheet.getRange(1, 1, 1, configHeaders.length).setValues([configHeaders]);
+        configSheet.getRange(1, 1, 1, configHeaders.length).setFontWeight('bold').setBackground('#4338ca').setFontColor('#ffffff');
+        configSheet.setFrozenRows(1);
+      }
+      // Format kolom nilai sebagai teks (@) agar Meeting ID & Passcode (misal "012345") tidak berubah menjadi angka
+      configSheet.getRange('B2:B30').setNumberFormat('@');
+
       const cfg = postData.settings || {};
       const now = new Date().toISOString();
       const rows = [
-        ['default_ruangan', cfg.default_ruangan || 'G1.103', 'Nomor ruang kuliah tatap muka', now],
-        ['zoom_link', cfg.zoom_link || '', 'Tautan link Zoom / Google Meet', now],
-        ['zoom_meeting_id', cfg.zoom_meeting_id || '', 'Meeting ID Zoom', now],
-        ['zoom_passcode', cfg.zoom_passcode || '', 'Passcode Zoom', now]
+        ['default_ruangan', String(cfg.default_ruangan || 'G1.103').trim(), 'Nomor ruang kuliah tatap muka', now],
+        ['zoom_link', String(cfg.zoom_link || '').trim(), 'Tautan link Zoom / Google Meet', now],
+        ['zoom_meeting_id', String(cfg.zoom_meeting_id || '-').trim(), 'Meeting ID Zoom / Kode Google Meet', now],
+        ['zoom_passcode', String(cfg.zoom_passcode || '-').trim(), 'Passcode Zoom (isi - jika Google Meet)', now]
       ];
       configSheet.getRange(2, 1, rows.length, 4).setValues(rows);
-      return jsonResponse({ status: 'success', message: 'Pengaturan Zoom & Ruang disimpan ke Google Sheet' });
+      return jsonResponse({ status: 'success', message: 'Pengaturan Ruang & Link Online disimpan ke Google Sheet' });
     }
 
     // D. Update atau Tambah 1 Sesi Pertemuan langsung dari Web Panel Ketua (Tab "Jadwal")

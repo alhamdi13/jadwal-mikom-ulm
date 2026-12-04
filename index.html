@@ -176,6 +176,17 @@
             </div>
           </div>
           <div class="info-item">
+            <span class="info-icon">🌐</span>
+            <div>
+              <strong id="infoOnlinePlatform">Google Meet (Kuliah Daring)</strong>
+              <p id="infoOnlineLink" style="word-break: break-all;">https://meet.google.com/zgx-yozw-boh</p>
+              <p id="infoOnlineMeta" style="font-size: 0.78rem; margin-top: 2px; display: none;"></p>
+              <a id="infoOnlineOpenBtn" href="https://meet.google.com/zgx-yozw-boh" target="_blank" class="btn btn-sm btn-primary" style="margin-top: 6px;">
+                🚀 Buka Google Meet
+              </a>
+            </div>
+          </div>
+          <div class="info-item">
             <span class="info-icon">👩‍💼</span>
             <div>
               <strong>Sekretariat Prodi MIKOM</strong>
@@ -268,7 +279,14 @@
           <div>
             <span class="step-tag">PENGATURAN CEPAT</span>
             <h3>⚙️ Ruang Kuliah &amp; Link Google Meet / Zoom</h3>
-            <p>Perubahan di sini otomatis tersimpan ke Google Sheet (berlaku untuk Web Dashboard &amp; Bot WA).</p>
+            <p>Ubah ke Google Meet atau Zoom di sini — otomatis tersinkron ke Google Sheet, Web Dashboard, &amp; Bot WA.</p>
+          </div>
+          <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+            <span class="badge badge-online" id="quickPlatformBadge">🌐 Google Meet</span>
+            <div class="day-pills compact" aria-label="Pilih Platform Online">
+              <button type="button" class="day-pill active" data-qplatform="meet" onclick="selectQuickPlatform('meet')">Google Meet</button>
+              <button type="button" class="day-pill" data-qplatform="zoom" onclick="selectQuickPlatform('zoom')">Zoom</button>
+            </div>
           </div>
         </div>
 
@@ -279,22 +297,32 @@
           </div>
           <div class="form-group">
             <label class="form-label" for="inputQuickLink">🔗 Link Google Meet / Zoom</label>
-            <input type="url" id="inputQuickLink" class="form-input" placeholder="https://meet.google.com/zgx-yozw-boh">
+            <input type="url" id="inputQuickLink" class="form-input" placeholder="https://meet.google.com/xxx-xxxx-xxx" oninput="onQuickLinkInput()">
           </div>
           <div class="form-group">
-            <label class="form-label" for="inputQuickMeetingId">🔑 Meeting ID (Opsional)</label>
+            <label class="form-label" for="inputQuickMeetingId" id="labelQuickMeetingId">🔑 Kode Meet / Meeting ID (Opsional)</label>
             <input type="text" id="inputQuickMeetingId" class="form-input" placeholder="zgx-yozw-boh">
           </div>
           <div class="form-group">
-            <label class="form-label" for="inputQuickPasscode">🔐 Passcode (Opsional)</label>
+            <label class="form-label" for="inputQuickPasscode" id="labelQuickPasscode">🔐 Passcode (Isi - jika Google Meet)</label>
             <input type="text" id="inputQuickPasscode" class="form-input" placeholder="-">
           </div>
         </div>
 
-        <div class="ketua-actions-row" style="justify-content: flex-end;">
-          <button type="button" class="btn btn-primary" onclick="saveQuickSettings()">
-            💾 Simpan ke Google Sheet
-          </button>
+        <div class="ketua-tip" id="quickPlatformHint" style="margin-bottom: 12px;">
+          💡 Tempel link <strong>Google Meet</strong> atau <strong>Zoom</strong> di atas — platform &amp; Meeting ID otomatis terdeteksi. Untuk Zoom, lengkapi Passcode jika ada.
+        </div>
+
+        <div class="ketua-actions-row" style="justify-content: space-between; align-items: center;">
+          <span id="quickSyncInfo" style="font-size: 0.78rem; color: var(--text-secondary);"></span>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button type="button" class="btn btn-ghost" onclick="testQuickLink()">
+              🔗 Tes Link
+            </button>
+            <button type="button" class="btn btn-primary" id="btnSaveQuickSettings" onclick="saveQuickSettings()">
+              💾 Simpan &amp; Sinkronkan
+            </button>
+          </div>
         </div>
       </div>
     </section>
@@ -507,6 +535,6 @@
   <div class="toast-container" id="toastContainer"></div>
 
   <script src="schedule_data.js?v=3.0"></script>
-  <script src="app.js?v=3.0"></script>
+  <script src="app.js?v=3.1"></script>
 </body>
 </html>

@@ -163,7 +163,37 @@ function esc(str) {
 }
 
 function getPlatformName(link) {
-  return String(link || '').includes('meet.google.com') ? 'Google Meet' : 'Zoom Meeting';
+  const lower = String(link || '').toLowerCase();
+  if (lower.includes('meet.google.com')) return 'Google Meet';
+  if (lower.includes('zoom.us') || lower.includes('zoom.com')) return 'Zoom Meeting';
+  if (lower.includes('teams.microsoft.com') || lower.includes('teams.live.com')) return 'Microsoft Teams';
+  return 'Zoom Meeting';
+}
+
+function normalizeMeetingUrl(raw) {
+  const trimmed = String(raw || '').trim();
+  if (!trimmed) return '';
+  if (/^https?:\/\//i.test(trimmed)) return trimmed;
+  return `https://${trimmed}`;
+}
+
+function extractMeetingIdFromUrl(url) {
+  const str = String(url || '').trim();
+  const meetMatch = str.match(/meet\.google\.com\/([a-z]{3}-[a-z]{4}-[a-z]{3})/i);
+  if (meetMatch) return meetMatch[1].toLowerCase();
+
+  const zoomMatch = str.match(/zoom\.(?:us|com)\/(?:j|my|wc\/join)\/(\d{9,12})/i);
+  if (zoomMatch) {
+    const digits = zoomMatch[1];
+    if (digits.length === 11) return `${digits.slice(0, 3)} ${digits.slice(3, 7)} ${digits.slice(7)}`;
+    if (digits.length === 10) return `${digits.slice(0, 3)} ${digits.slice(3, 6)} ${digits.slice(6)}`;
+    return digits;
+  }
+  return '';
+}
+
+function looksLikeMeetCode(val) {
+  return /^[a-z]{3}-[a-z]{4}-[a-z]{3}$/i.test(String(val || '').trim());
 }
 
 function getTimeOfDayLabel(jamMulai) {
@@ -276,21 +306,25 @@ async function syncFromGoogleSheet(manual = false) {
       saveLocalTasks();
     }
 
-    // 2. Pengaturan Ruang & Link Online
-    if (data.settings && Object.keys(data.settings).length > 0) {
-      if (data.settings.default_ruangan) {
-        ACADEMIC_DATA.default_ruangan = data.settings.default_ruangan;
-        localStorage.setItem('sijadwal_custom_ruangan', data.settings.default_ruangan);
-      }
-      if (data.settings.zoom_link) {
-        ACADEMIC_DATA.default_zoom = {
-          topik: `${getPlatformName(data.settings.zoom_link)} MIKOM FISIP ULM`,
-          link: data.settings.zoom_link,
-          meeting_id: data.settings.zoom_meeting_id || '-',
-          passcode: data.settings.zoom_passcode || '-'
-        };
-        localStorage.setItem('sijadwal_custom_zoom', JSON.stringify(ACADEMIC_DATA.default_zoom));
-      }
+    // 2. Pengaturan Ruang & Link Online (prioritas tab PengaturanKelas)
+    const syncedRoom = data.settings?.default_ruangan || data.default_ruangan;
+    const syncedLink = data.settings?.zoom_link || data.default_zoom?.link;
+    const syncedMeetingId = data.settings?.zoom_meeting_id || data.default_zoom?.meeting_id || '-';
+    const syncedPasscode = data.settings?.zoom_passcode || data.default_zoom?.passcode || '-';
+
+    if (syncedRoom) {
+      ACADEMIC_DATA.default_ruangan = String(syncedRoom).trim();
+      localStorage.setItem('sijadwal_custom_ruangan', ACADEMIC_DATA.default_ruangan);
+    }
+    if (syncedLink) {
+      const normalizedLink = normalizeMeetingUrl(syncedLink);
+      ACADEMIC_DATA.default_zoom = {
+        topik: `${getPlatformName(normalizedLink)} MIKOM FISIP ULM`,
+        link: normalizedLink,
+        meeting_id: String(syncedMeetingId).trim() || '-',
+        passcode: String(syncedPasscode).trim() || '-'
+      };
+      localStorage.setItem('sijadwal_custom_zoom', JSON.stringify(ACADEMIC_DATA.default_zoom));
     }
 
     if (data.sheetUrl) STATE.sheetUrl = data.sheetUrl;
@@ -519,13 +553,43 @@ function renderAll() {
 
 function updateLocationLabels() {
   const room = ACADEMIC_DATA.default_ruangan || 'G1.103';
-  const platform = getPlatformName(ACADEMIC_DATA.default_zoom?.link);
+  const zoom = ACADEMIC_DATA.default_zoom || {};
+  const zoomLink = zoom.link || 'https://meet.google.com/zgx-yozw-boh';
+  const platform = getPlatformName(zoomLink);
+
   const heroTag = document.getElementById('heroLocationTag');
   if (heroTag) heroTag.textContent = `📍 Ruang ${room} & ${platform}`;
   const stripTag = document.getElementById('weekStripRoomInfo');
   if (stripTag) stripTag.textContent = `Ruang ${room}`;
   const infoRoom = document.getElementById('infoCurrentRoom');
   if (infoRoom) infoRoom.textContent = `Ruang ${room} (Lantai 1)`;
+
+  // Sinkron juga ke Tab Dosen & Info
+  const infoPlatform = document.getElementById('infoOnlinePlatform');
+  if (infoPlatform) infoPlatform.textContent = `${platform} (Kuliah Daring)`;
+  const infoLink = document.getElementById('infoOnlineLink');
+  if (infoLink) infoLink.textContent = zoomLink;
+  const infoOpenBtn = document.getElementById('infoOnlineOpenBtn');
+  if (infoOpenBtn) {
+    infoOpenBtn.href = zoomLink;
+    infoOpenBtn.textContent = `🚀 Buka ${platform}`;
+  }
+  const infoMeta = document.getElementById('infoOnlineMeta');
+  if (infoMeta) {
+    const parts = [];
+    if (platform !== 'Google Meet' && zoom.meeting_id && zoom.meeting_id !== '-') {
+      parts.push(`ID: ${zoom.meeting_id}`);
+    }
+    if (platform !== 'Google Meet' && zoom.passcode && zoom.passcode !== '-') {
+      parts.push(`Passcode: ${zoom.passcode}`);
+    }
+    if (parts.length > 0) {
+      infoMeta.textContent = `🔑 ${parts.join(' · ')}`;
+      infoMeta.style.display = 'block';
+    } else {
+      infoMeta.style.display = 'none';
+    }
+  }
 }
 
 // ============================================================================
@@ -543,19 +607,32 @@ function renderHeroSpotlight() {
     : (nextDate ? getMeetingsForDate(nextDate).filter(m => m.status !== 'Libur') : []);
 
   const isToday = todayMeetings.length > 0;
-  const zoomLink = ACADEMIC_DATA.default_zoom?.link || 'https://meet.google.com/zgx-yozw-boh';
-  const platform = getPlatformName(zoomLink);
+  const defaultZoom = ACADEMIC_DATA.default_zoom || {};
+  const defaultZoomLink = defaultZoom.link || 'https://meet.google.com/zgx-yozw-boh';
   const room = ACADEMIC_DATA.default_ruangan || 'G1.103';
 
   if (targetMeetings.length > 0) {
-    const isOnline = targetMeetings[0].metode.toLowerCase() === 'online';
+    const first = targetMeetings[0];
+    const isOnline = first.metode.toLowerCase() === 'online';
+    const customLoc = String(first.lokasi_link || '').trim();
+    const customIsUrl = /^https?:\/\//i.test(customLoc);
+    const activeLink = customIsUrl ? customLoc : defaultZoomLink;
+    const activeRoom = !customIsUrl && customLoc ? customLoc : room;
+    const platform = getPlatformName(activeLink);
+
+    const zoomCreds = [];
+    if (isOnline && !customIsUrl && platform !== 'Google Meet') {
+      if (defaultZoom.meeting_id && defaultZoom.meeting_id !== '-') zoomCreds.push(`ID: ${defaultZoom.meeting_id}`);
+      if (defaultZoom.passcode && defaultZoom.passcode !== '-') zoomCreds.push(`Pass: ${defaultZoom.passcode}`);
+    }
+
     el.className = `status-spotlight ${isOnline ? 'online' : 'offline'}`;
     el.innerHTML = `
       <div class="status-label">${isToday ? 'Perkuliahan Hari Ini' : `Jadwal Terdekat · ${formatFullDateID(nextDate)}`}</div>
-      <div class="status-title">${isOnline ? `🌐 KULIAH ONLINE (${platform})` : `🟢 TATAP MUKA (Ruang ${room})`}</div>
-      <div class="status-detail">${targetMeetings.length} sesi mulai pukul ${targetMeetings[0].jam_mulai} WITA</div>
+      <div class="status-title">${isOnline ? `🌐 KULIAH ONLINE (${esc(platform)})` : `🟢 TATAP MUKA (Ruang ${esc(activeRoom)})`}</div>
+      <div class="status-detail">${targetMeetings.length} sesi mulai pukul ${esc(first.jam_mulai)} WITA${zoomCreds.length ? ` · 🔑 ${esc(zoomCreds.join(' · '))}` : ''}</div>
       ${isOnline
-        ? `<a href="${esc(zoomLink)}" target="_blank" class="btn btn-sm btn-primary">🚀 Buka ${esc(platform)}</a>`
+        ? `<a href="${esc(activeLink)}" target="_blank" class="btn btn-sm btn-primary">🚀 Buka ${esc(platform)}</a>`
         : `<span class="badge badge-offline">📍 Gedung Pascasarjana FISIP ULM</span>`}
     `;
   } else {
@@ -677,6 +754,12 @@ function renderScheduleSection() {
       const meetingLink = customIsUrl ? customLoc : defaultZoomLink;
       const roomName = !customIsUrl && customLoc ? customLoc : defaultRoom;
       const platform = getPlatformName(meetingLink);
+      const zoomCreds = [];
+      if (isOnline && !customIsUrl && platform !== 'Google Meet') {
+        const dz = ACADEMIC_DATA.default_zoom || {};
+        if (dz.meeting_id && dz.meeting_id !== '-') zoomCreds.push(`ID: ${dz.meeting_id}`);
+        if (dz.passcode && dz.passcode !== '-') zoomCreds.push(`Passcode: ${dz.passcode}`);
+      }
 
       const jamMulai = normalizeTime(activeMeeting?.jam_mulai || item.jam_mulai);
       const jamSelesai = normalizeTime(activeMeeting?.jam_selesai || item.jam_selesai);
@@ -706,6 +789,7 @@ function renderScheduleSection() {
               ${activeMeeting ? `<div>🗓️ <strong>${isToday ? 'Hari Ini' : esc(formatFullDateID(activeMeeting.tanggal))}</strong>${activeMeeting.sesi ? ` · Pertemuan ${esc(activeMeeting.sesi)}` : ''}</div>` : ''}
               <div>👨‍🏫 <strong>${esc(dosen)}</strong></div>
               ${activeMeeting?.topik ? `<div>📖 ${esc(activeMeeting.topik)}</div>` : ''}
+              ${zoomCreds.length ? `<div>🔑 ${esc(zoomCreds.join(' · '))}</div>` : ''}
             </div>
 
             ${activeMeeting?.catatan ? `<div class="card-note-box">📝 ${esc(activeMeeting.catatan)}</div>` : ''}
@@ -1057,10 +1141,10 @@ function generateWagText(targetDate, meetings) {
     if (isOnline) {
       msg += `📍 Metode: 🌐 *ONLINE (${platform})*\n`;
       msg += `🔗 Link: ${link}\n`;
-      if (platform !== 'Google Meet' && defaultZoom.meeting_id && defaultZoom.meeting_id !== '-') {
+      if (!customIsUrl && platform !== 'Google Meet' && defaultZoom.meeting_id && defaultZoom.meeting_id !== '-') {
         msg += `🔑 Meeting ID: ${defaultZoom.meeting_id}\n`;
       }
-      if (platform !== 'Google Meet' && defaultZoom.passcode && defaultZoom.passcode !== '-') {
+      if (!customIsUrl && platform !== 'Google Meet' && defaultZoom.passcode && defaultZoom.passcode !== '-') {
         msg += `🔐 Passcode: ${defaultZoom.passcode}\n`;
       }
     } else {
@@ -1133,16 +1217,138 @@ function renderKetuaPanel() {
     wagBox.textContent = generateWagText(targetDate, meetings);
   }
 
-  // Isi form pengaturan cepat
+  // Isi form pengaturan cepat (jangan timpa jika ketua sedang mengetik di salah satu input)
   const roomInput = document.getElementById('inputQuickRoom');
   const linkInput = document.getElementById('inputQuickLink');
   const idInput = document.getElementById('inputQuickMeetingId');
   const passInput = document.getElementById('inputQuickPasscode');
-  if (roomInput) roomInput.value = ACADEMIC_DATA.default_ruangan || 'G1.103';
-  if (linkInput) linkInput.value = ACADEMIC_DATA.default_zoom?.link || '';
-  if (idInput) idInput.value = ACADEMIC_DATA.default_zoom?.meeting_id || '';
-  if (passInput) passInput.value = ACADEMIC_DATA.default_zoom?.passcode || '-';
+  const activeEl = document.activeElement;
+  const isEditingQuickForm = [roomInput, linkInput, idInput, passInput].includes(activeEl);
+
+  if (!isEditingQuickForm) {
+    if (roomInput) roomInput.value = ACADEMIC_DATA.default_ruangan || 'G1.103';
+    if (linkInput) linkInput.value = ACADEMIC_DATA.default_zoom?.link || '';
+    if (idInput) idInput.value = ACADEMIC_DATA.default_zoom?.meeting_id || '';
+    if (passInput) passInput.value = ACADEMIC_DATA.default_zoom?.passcode || '-';
+    updateQuickPlatformUI(ACADEMIC_DATA.default_zoom?.link || '');
+  }
 }
+
+function updateQuickPlatformUI(linkVal, forcedMode = null) {
+  const isMeet =
+    forcedMode === 'meet'
+      ? true
+      : forcedMode === 'zoom'
+        ? false
+        : getPlatformName(linkVal) === 'Google Meet';
+
+  const badge = document.getElementById('quickPlatformBadge');
+  if (badge) {
+    badge.textContent = isMeet ? '🌐 Google Meet' : '📹 Zoom Meeting';
+  }
+
+  document.querySelectorAll('[data-qplatform]').forEach(btn => {
+    btn.classList.toggle('active', btn.dataset.qplatform === (isMeet ? 'meet' : 'zoom'));
+  });
+
+  const linkInput = document.getElementById('inputQuickLink');
+  const idInput = document.getElementById('inputQuickMeetingId');
+  const passInput = document.getElementById('inputQuickPasscode');
+  const idLabel = document.getElementById('labelQuickMeetingId');
+  const passLabel = document.getElementById('labelQuickPasscode');
+  const hint = document.getElementById('quickPlatformHint');
+
+  if (isMeet) {
+    if (linkInput) linkInput.placeholder = 'https://meet.google.com/xxx-xxxx-xxx';
+    if (idInput) idInput.placeholder = 'xxx-xxxx-xxx (otomatis dari link)';
+    if (passInput) passInput.placeholder = '-';
+    if (idLabel) idLabel.textContent = '🔑 Kode Google Meet (Opsional)';
+    if (passLabel) passLabel.textContent = '🔐 Passcode (Tidak perlu untuk Google Meet)';
+    if (hint) {
+      hint.innerHTML =
+        '💡 Mode <strong>Google Meet</strong>: cukup tempel link <code>https://meet.google.com/...</code> lalu klik <strong>Simpan &amp; Sinkronkan</strong>. Passcode otomatis diabaikan di pesan WA.';
+    }
+  } else {
+    if (linkInput) linkInput.placeholder = 'https://zoom.us/j/89212345678?pwd=...';
+    if (idInput) idInput.placeholder = 'Contoh: 892 1234 5678';
+    if (passInput) passInput.placeholder = 'Contoh: 123456';
+    if (idLabel) idLabel.textContent = '🔑 Zoom Meeting ID';
+    if (passLabel) passLabel.textContent = '🔐 Zoom Passcode';
+    if (hint) {
+      hint.innerHTML =
+        '💡 Mode <strong>Zoom Meeting</strong>: tempel link Zoom (Meeting ID otomatis diekstrak bila ada di URL) dan isi Passcode jika diperlukan, lalu klik <strong>Simpan &amp; Sinkronkan</strong>.';
+    }
+  }
+}
+
+window.selectQuickPlatform = function (mode) {
+  const linkInput = document.getElementById('inputQuickLink');
+  const idInput = document.getElementById('inputQuickMeetingId');
+  const passInput = document.getElementById('inputQuickPasscode');
+
+  if (mode === 'zoom') {
+    if (linkInput && linkInput.value.toLowerCase().includes('meet.google.com')) {
+      linkInput.value = '';
+    }
+    if (idInput && looksLikeMeetCode(idInput.value)) {
+      idInput.value = '';
+    }
+    if (passInput && passInput.value.trim() === '-') {
+      passInput.value = '';
+    }
+    updateQuickPlatformUI('', 'zoom');
+    linkInput?.focus();
+  } else {
+    if (linkInput && !linkInput.value.toLowerCase().includes('meet.google.com') && linkInput.value.trim() !== '') {
+      linkInput.value = '';
+    }
+    if (idInput && !looksLikeMeetCode(idInput.value)) {
+      idInput.value = '';
+    }
+    if (passInput) passInput.value = '-';
+    updateQuickPlatformUI('https://meet.google.com/', 'meet');
+    linkInput?.focus();
+  }
+};
+
+window.onQuickLinkInput = function () {
+  const linkInput = document.getElementById('inputQuickLink');
+  const idInput = document.getElementById('inputQuickMeetingId');
+  const passInput = document.getElementById('inputQuickPasscode');
+  const raw = String(linkInput?.value || '').trim();
+
+  updateQuickPlatformUI(raw);
+
+  const extractedId = extractMeetingIdFromUrl(raw);
+  const isMeet = raw.toLowerCase().includes('meet.google.com');
+  const isZoom = raw.toLowerCase().includes('zoom.us') || raw.toLowerCase().includes('zoom.com');
+
+  if (isMeet) {
+    if (idInput && extractedId) idInput.value = extractedId;
+    if (passInput) passInput.value = '-';
+  } else if (isZoom) {
+    if (idInput) {
+      if (extractedId) {
+        idInput.value = extractedId;
+      } else if (looksLikeMeetCode(idInput.value)) {
+        idInput.value = '';
+      }
+    }
+    if (passInput && passInput.value.trim() === '-') {
+      passInput.value = '';
+    }
+  }
+};
+
+window.testQuickLink = function () {
+  const raw = document.getElementById('inputQuickLink')?.value || '';
+  const url = normalizeMeetingUrl(raw);
+  if (!url) {
+    showToast('⚠️ Masukkan link Google Meet atau Zoom terlebih dahulu.');
+    return;
+  }
+  window.open(url, '_blank', 'noopener');
+};
 
 window.copyWagAnnouncement = function () {
   const text = document.getElementById('wagPreviewBox')?.textContent || '';
@@ -1155,14 +1361,43 @@ window.sendWagAnnouncement = function () {
 };
 
 window.saveQuickSettings = async function () {
-  const default_ruangan = document.getElementById('inputQuickRoom').value.trim() || 'G1.103';
-  const zoom_link = document.getElementById('inputQuickLink').value.trim();
-  const zoom_meeting_id = document.getElementById('inputQuickMeetingId').value.trim() || '-';
-  const zoom_passcode = document.getElementById('inputQuickPasscode').value.trim() || '-';
+  const roomEl = document.getElementById('inputQuickRoom');
+  const linkEl = document.getElementById('inputQuickLink');
+  const idEl = document.getElementById('inputQuickMeetingId');
+  const passEl = document.getElementById('inputQuickPasscode');
+  const saveBtn = document.getElementById('btnSaveQuickSettings');
+  const syncInfo = document.getElementById('quickSyncInfo');
+
+  const default_ruangan = (roomEl?.value || '').trim() || 'G1.103';
+  const zoom_link = normalizeMeetingUrl(linkEl?.value || '');
+  if (!zoom_link) {
+    showToast('⚠️ Link Google Meet / Zoom tidak boleh kosong!');
+    linkEl?.focus();
+    return;
+  }
+
+  const platform = getPlatformName(zoom_link);
+  const isMeet = platform === 'Google Meet';
+  const extractedId = extractMeetingIdFromUrl(zoom_link);
+
+  let zoom_meeting_id = (idEl?.value || '').trim();
+  if (isMeet) {
+    zoom_meeting_id = extractedId || zoom_meeting_id || '-';
+  } else {
+    // Jika baru pindah dari Google Meet ke Zoom tapi lupa hapus kode Meet lama (xxx-xxxx-xxx)
+    if (!zoom_meeting_id || looksLikeMeetCode(zoom_meeting_id)) {
+      zoom_meeting_id = extractedId || '-';
+    }
+  }
+  const zoom_passcode = isMeet ? '-' : ((passEl?.value || '').trim() || '-');
+
+  if (linkEl) linkEl.value = zoom_link;
+  if (idEl) idEl.value = zoom_meeting_id;
+  if (passEl) passEl.value = zoom_passcode;
 
   ACADEMIC_DATA.default_ruangan = default_ruangan;
   ACADEMIC_DATA.default_zoom = {
-    topik: `${getPlatformName(zoom_link)} MIKOM FISIP ULM`,
+    topik: `${platform} MIKOM FISIP ULM`,
     link: zoom_link,
     meeting_id: zoom_meeting_id,
     passcode: zoom_passcode
@@ -1170,14 +1405,55 @@ window.saveQuickSettings = async function () {
   localStorage.setItem('sijadwal_custom_ruangan', default_ruangan);
   localStorage.setItem('sijadwal_custom_zoom', JSON.stringify(ACADEMIC_DATA.default_zoom));
 
+  updateQuickPlatformUI(zoom_link);
   renderAll();
-  await pushToGoogleSheet(
+
+  if (saveBtn) {
+    saveBtn.disabled = true;
+    saveBtn.textContent = '⏳ Menyimpan...';
+  }
+  if (syncInfo) syncInfo.textContent = 'Mengirim ke Google Sheet...';
+
+  const sentOk = await pushToGoogleSheet(
     {
       type: 'settings',
       settings: { default_ruangan, zoom_link, zoom_meeting_id, zoom_passcode }
     },
-    '✅ Ruang & Link Online tersimpan ke Google Sheet!'
+    null
   );
+
+  // Verifikasi baca balik dari Google Sheet agar benar-benar dipastikan tersinkron ke Cloud & Bot WA
+  let verified = false;
+  if (sentOk) {
+    try {
+      await new Promise(resolve => setTimeout(resolve, 1200));
+      const res = await fetch(`${GSHEET_API_URL}?_t=${Date.now()}`, { method: 'GET', cache: 'no-store' });
+      if (res.ok) {
+        const remote = await res.json();
+        const remoteLink = normalizeMeetingUrl(remote?.settings?.zoom_link || remote?.default_zoom?.link || '');
+        const remoteRoom = String(remote?.settings?.default_ruangan || remote?.default_ruangan || '').trim();
+        verified = remoteLink === zoom_link && remoteRoom === default_ruangan;
+      }
+    } catch (e) {
+      console.warn('Verifikasi sinkronisasi settings gagal:', e);
+    }
+  }
+
+  if (saveBtn) {
+    saveBtn.disabled = false;
+    saveBtn.textContent = '💾 Simpan & Sinkronkan';
+  }
+
+  if (verified) {
+    setSyncStatus('Tersinkron Sheet', false);
+    if (syncInfo) syncInfo.textContent = `✅ Tersinkron ke Google Sheet & Bot WA (${platform})`;
+    showToast(`✅ ${platform} & Ruang ${default_ruangan} tersinkron ke Google Sheet & Bot WA!`);
+  } else if (sentOk) {
+    if (syncInfo) syncInfo.textContent = '⚠️ Terkirim ke cloud — klik tombol sinkronisasi untuk cek ulang.';
+    showToast(`✅ Perubahan dikirim ke Google Sheet (${platform}).`);
+  } else {
+    if (syncInfo) syncInfo.textContent = '⚠️ Tersimpan lokal (offline), belum tersinkron ke Google Sheet.';
+  }
 };
 
 // ============================================================================
@@ -1507,10 +1783,12 @@ async function pushToGoogleSheet(bodyObj, successMsg) {
       body: JSON.stringify(bodyObj)
     });
     setSyncStatus('Tersinkron Sheet', false);
-    showToast(successMsg);
+    if (successMsg) showToast(successMsg);
+    return true;
   } catch (err) {
     setSyncStatus('Tersimpan Lokal', false);
     showToast('⚠️ Tersimpan di HP, gagal mengirim ke Google Sheet.');
+    return false;
   }
 }
 
