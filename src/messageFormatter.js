@@ -2,13 +2,27 @@ import { config } from './config.js';
 
 const NUMBER_EMOJIS = ['1️⃣', '2️⃣', '3️⃣', '4️⃣', '5️⃣', '6️⃣', '7️⃣', '8️⃣', '9️⃣', '🔟'];
 
+/**
+ * Menentukan label waktu (pagi / siang / sore / malam) dari jam mulai "HH.MM"
+ */
+function getTimeOfDayLabel(jamMulai = '08.00') {
+  const hour = parseInt(String(jamMulai).split('.')[0], 10);
+  if (isNaN(hour)) return '';
+  if (hour < 11) return 'pagi';
+  if (hour < 15) return 'siang';
+  if (hour < 18) return 'sore';
+  return 'malam';
+}
+
 function formatOnlineMeetingBlock(zoomObj) {
   if (!zoomObj || !zoomObj.link) return '';
-  const isMeet = zoomObj.link.includes('meet.google.com') || (zoomObj.topik && zoomObj.topik.toLowerCase().includes('google meet'));
+  const isMeet =
+    zoomObj.link.includes('meet.google.com') ||
+    (zoomObj.topik && zoomObj.topik.toLowerCase().includes('google meet'));
   const platformName = isMeet ? 'Google Meet' : 'Zoom Meeting';
 
   let block = `📍 *Metode:* 🌐 *ONLINE (${platformName})*\n`;
-  block += `🔗 *Link ${platformName}:*\n${zoomObj.link}\n`;
+  block += `🔗 *Link:* ${zoomObj.link}\n`;
   if (zoomObj.meeting_id && zoomObj.meeting_id !== '-' && !isMeet) {
     block += `🔑 *Meeting ID:* ${zoomObj.meeting_id}\n`;
   }
@@ -18,14 +32,126 @@ function formatOnlineMeetingBlock(zoomObj) {
   return block;
 }
 
-/**
- * Format pesan jadwal untuk WhatsApp Group (WAG) Mahasiswa
- */
-export function formatGroupScheduleMessage(scheduleData, formattedDate) {
-  const { kampus, fakultas, program_studi, semester, angkatan, hari, schedules } = scheduleData;
-  const prefix = config.prefix || '!';
+function formatStatusBadge(status) {
+  switch (status) {
+    case 'FIX':
+      return '✅ *Status:* Terkonfirmasi';
+    case 'Berubah':
+      return '⚠️ *Status:* Perubahan Jadwal';
+    case 'Libur':
+      return '❌ *Status:* Ditiadakan / Ditunda';
+    default:
+      return '⏳ *Status:* Menunggu konfirmasi dosen';
+  }
+}
 
-  let msg = `📢 *JADWAL KULIAH HARI INI* 📢\n`;
+/**
+ * Membuat tautan https://wa.me/628xxx?text=... siap klik bagi pengurus
+ * untuk mengonfirmasi jadwal kuliah esok hari ke dosen secara personal & sopan.
+ */
+export function buildLecturerWhatsAppLink(courseItem, scheduleData, formattedTomorrowDate) {
+  if (!courseItem.no_hp_dosen) return null;
+
+  const waktuLabel = getTimeOfDayLabel(courseItem.jam_mulai);
+  const hariBesok = scheduleData.hari || courseItem.hari || 'besok';
+  const hariWaktu = waktuLabel ? `${hariBesok} ${waktuLabel}` : hariBesok;
+
+  const isOnline = courseItem.tipe.toLowerCase() === 'online';
+  const metodeDesc = isOnline
+    ? 'secara Online (Daring)'
+    : `secara Offline (Tatap Muka di Ruang ${courseItem.ruangan || scheduleData.default_ruangan || 'G1.103'})`;
+
+  const dosenNama = courseItem.dosen_pengajar || 'Bapak/Ibu';
+  const prodi = scheduleData.program_studi || 'Magister Ilmu Komunikasi (MIKOM)';
+  const senderName = config.adminName || 'Samsul Aziz';
+  const senderRole = config.adminRole || 'Ketua Kelas MIKOM 2026';
+
+  const text =
+    `Assalamu'alaikum Warahmatullahi Wabarakatuh,\n` +
+    `Selamat sore Bapak/Ibu ${dosenNama} 🙏\n\n` +
+    `Saya *${senderName}* (${senderRole}), mohon izin mengonfirmasi jadwal perkuliahan ${prodi} FISIP ULM untuk besok hari *${hariWaktu}* (${formattedTomorrowDate}):\n` +
+    `📚 Mata Kuliah: *${courseItem.mata_kuliah}*\n` +
+    `⏰ Waktu: *${courseItem.jam_mulai} - ${courseItem.jam_selesai} WITA*\n` +
+    `📍 Metode: ${metodeDesc}\n\n` +
+    `Apakah perkuliahan besok dapat dilaksanakan sesuai jadwal tersebut, atau ada penyesuaian dari Bapak/Ibu?\n` +
+    `Terima kasih banyak Bapak/Ibu. 🙏`;
+
+  return `https://wa.me/${courseItem.no_hp_dosen}?text=${encodeURIComponent(text)}`;
+}
+
+/**
+ * 1. Format pesan H-1 Sore (16:00-17:00 WITA) KHUSUS KE HP PENGURUS
+ * Berisi daftar mata kuliah besok + link wa.me siap klik untuk tiap dosen pengampu.
+ */
+export function formatAdminHMinus1Message(scheduleData, formattedTomorrowDate) {
+  const { program_studi, schedules, sheetUrl } = scheduleData;
+
+  const activeCourses = (schedules || []).filter(item => item.status !== 'Libur');
+  const holidayCourses = (schedules || []).filter(item => item.status === 'Libur');
+
+  const senderName = config.adminName || 'Samsul Aziz';
+  const senderRole = config.adminRole || 'Ketua Kelas MIKOM 2026';
+
+  let msg = `📋 *PENGINGAT KONFIRMASI DOSEN (H-1)*\n`;
+  msg += `👤 *Pengurus:* ${senderName} (${senderRole})\n`;
+  msg += `🏛️ *${program_studi}*\n`;
+  msg += `🗓️ *Jadwal Besok:* ${formattedTomorrowDate}\n`;
+  msg += `━━━━━━━━━━━━━━━━━━━━\n\n`;
+
+  if (activeCourses.length === 0) {
+    msg += `ℹ️ Seluruh sesi besok sudah ditandai *Libur / Ditunda* di Google Sheet.\n`;
+  } else {
+    msg += `Silakan klik tautan di bawah untuk menghubungi dosen besok dari WA pribadi:\n\n`;
+
+    activeCourses.forEach((item, index) => {
+      const num = NUMBER_EMOJIS[index] || `${index + 1}.`;
+      const isOnline = item.tipe.toLowerCase() === 'online';
+      const metodeTag = isOnline ? 'Online' : `Offline (${item.ruangan || 'G1.103'})`;
+      const waLink = buildLecturerWhatsAppLink(item, scheduleData, formattedTomorrowDate);
+
+      msg += `${num} *${item.mata_kuliah}*\n`;
+      msg += `⏰ ${item.jam_mulai} - ${item.jam_selesai} WITA · ${metodeTag}\n`;
+      msg += `👨‍🏫 ${item.dosen_pengajar || 'Belum ditentukan'}\n`;
+      msg += `${formatStatusBadge(item.status)}\n`;
+      if (waLink) {
+        msg += `👉 *Klik WA Dosen:*\n${waLink}\n`;
+      } else {
+        msg += `⚠️ _Nomor WA dosen belum terdaftar di tab Dosen._\n`;
+      }
+      msg += `\n`;
+    });
+  }
+
+  if (holidayCourses.length > 0) {
+    msg += `❌ *Sudah ditandai Libur/Ditunda:*\n`;
+    holidayCourses.forEach(item => {
+      msg += `• ${item.mata_kuliah}${item.catatan ? ` (${item.catatan})` : ''}\n`;
+    });
+    msg += `\n`;
+  }
+
+  msg += `━━━━━━━━━━━━━━━━━━━━\n`;
+  msg += `📝 *Setelah dosen membalas:*\n`;
+  msg += `Update kolom *Status* (FIX / Berubah / Libur) atau ubah jam/hari di Google Sheet agar siaran WAG besok pagi otomatis ter-update.\n`;
+  if (sheetUrl) {
+    msg += `📊 *Buka Google Sheet:*\n${sheetUrl}`;
+  }
+
+  return msg;
+}
+
+/**
+ * 2. Format pesan Hari H Pagi (06:00-06:30 WITA) & Update Mendadak untuk WAG Mahasiswa
+ * Menampilkan status FIX / Berubah / Menunggu konfirmasi dosen / Libur dengan jelas.
+ */
+export function formatGroupScheduleMessage(scheduleData, formattedDate, isUpdate = false) {
+  const { kampus, fakultas, program_studi, semester, angkatan, hari, schedules } = scheduleData;
+
+  const headerTitle = isUpdate
+    ? `⚠️ *UPDATE PERUBAHAN JADWAL HARI INI* ⚠️`
+    : `📢 *JADWAL KULIAH HARI INI* 📢`;
+
+  let msg = `${headerTitle}\n`;
   msg += `🏛️ *${program_studi}*\n`;
   msg += `🏫 ${fakultas} - ${kampus}\n`;
   msg += `🎓 ${semester} (Angkatan ${angkatan})\n`;
@@ -34,52 +160,64 @@ export function formatGroupScheduleMessage(scheduleData, formattedDate) {
 
   if (!schedules || schedules.length === 0) {
     msg += `🎉 *Tidak ada agenda perkuliahan hari ${hari} ini.* 🎉\n`;
-    msg += `Gunakan waktu untuk belajar mandiri / pengerjaan tugas. ✨\n\n`;
-    msg += `━━━━━━━━━━━━━━━━━━━━\n`;
-    msg += `💡 Ketik *${prefix}jadwal besok* untuk mengecek jadwal esok hari.`;
+    msg += `Gunakan waktu untuk belajar mandiri / pengerjaan tugas. ✨`;
     return msg;
   }
 
   schedules.forEach((item, index) => {
     const num = NUMBER_EMOJIS[index] || `[${index + 1}]`;
+    const isLibur = item.status === 'Libur';
     const isOnline = item.tipe.toLowerCase() === 'online';
 
     msg += `${num} *${item.mata_kuliah}*\n`;
+    msg += `${formatStatusBadge(item.status)}\n`;
+
+    if (isLibur) {
+      msg += `⏰ *Jadwal Semula:* ${item.jam_mulai} - ${item.jam_selesai} WITA\n`;
+      if (item.dosen_pengajar) {
+        msg += `👨‍🏫 *Dosen:* ${item.dosen_pengajar}\n`;
+      }
+      if (item.catatan) {
+        msg += `📝 *Keterangan:* ${item.catatan}\n`;
+      }
+      msg += `\n`;
+      return;
+    }
+
     if (item.pertemuan_ke) {
       msg += `📌 *Sesi:* Pertemuan ke-${item.pertemuan_ke}\n`;
     }
     if (item.topik) {
-      msg += `🎯 *Materi/Topik:* ${item.topik}\n`;
+      msg += `🎯 *Topik:* ${item.topik}\n`;
     }
-    msg += `⏰ *Waktu:* ${item.jam_mulai} - ${item.jam_selesai} WITA/WIB\n`;
-    
-    // Dosen Pengajar Bertugas / Tim Pengajar
+    msg += `⏰ *Waktu:* ${item.jam_mulai} - ${item.jam_selesai} WITA\n`;
     if (item.dosen_pengajar) {
-      msg += `👨‍🏫 *Dosen Bertugas:* ${item.dosen_pengajar}\n`;
-    } else if (item.tim_pengajar && item.tim_pengajar.length > 0) {
-      msg += `👥 *Tim Pengajar:*\n`;
-      item.tim_pengajar.forEach((d, i) => {
-        msg += `   ${i + 1}. ${d.nama}\n`;
-      });
+      msg += `👨‍🏫 *Dosen:* ${item.dosen_pengajar}\n`;
     }
 
     if (isOnline) {
       msg += formatOnlineMeetingBlock(item.zoom);
     } else {
       msg += `📍 *Metode:* 🟢 *OFFLINE (Tatap Muka)*\n`;
-      msg += `🏢 *Lokasi Ruangan:* Ruang *${item.ruangan || 'G1.103'}*\n`;
+      msg += `🏢 *Ruangan:* Ruang *${item.ruangan || 'G1.103'}*\n`;
     }
 
-    if (item.tugas && item.tugas !== '-') {
-      msg += `📝 *Catatan Tugas:* ${item.tugas}\n`;
+    if (item.catatan) {
+      msg += `📝 *Catatan:* ${item.catatan}\n`;
     }
 
     msg += `\n`;
   });
 
+  const hasPending = schedules.some(s => s.status === 'Menunggu');
+  const senderName = config.adminName || 'Samsul Aziz';
+  const senderRole = config.adminRole || 'Ketua Kelas MIKOM 2026';
   msg += `━━━━━━━━━━━━━━━━━━━━\n`;
-  msg += `💡 _Ketik \`${prefix}help\` untuk melihat opsi perintah bot._\n`;
-  msg += `_Semoga perkuliahan hari ini berjalan lancar & sukses!_ ✨`;
+  if (hasPending) {
+    msg += `ℹ️ _Untuk kelas berstatus menunggu konfirmasi dosen, informasi penyesuaian (jika ada) akan segera diumumkan di grup._\n`;
+  }
+  msg += `_Semoga perkuliahan hari ini berjalan lancar & sukses!_ ✨\n\n`;
+  msg += `— *${senderName}* (${senderRole})`;
 
   return msg;
 }
@@ -96,292 +234,22 @@ export function formatGeneralDaySchedule(generalData, dayName) {
   msg += `━━━━━━━━━━━━━━━━━━━━\n\n`;
 
   if (!schedules || schedules.length === 0) {
-    return `❌ Tidak ditemukan mata kuliah untuk hari *${dayName}*. Perkuliahan aktif pada hari **Jum'at** dan **Sabtu**.`;
+    return `❌ Tidak ditemukan mata kuliah untuk hari *${dayName}*.`;
   }
 
   schedules.forEach((item, index) => {
     const num = NUMBER_EMOJIS[index] || `[${index + 1}]`;
     msg += `${num} *${item.mata_kuliah}*\n`;
     msg += `⏰ *Waktu:* ${item.jam_mulai} - ${item.jam_selesai} WITA\n`;
-    
     if (item.tim_pengajar && item.tim_pengajar.length > 0) {
-      msg += `👥 *Tim Pengajar:*\n`;
-      item.tim_pengajar.forEach((d, i) => {
-        msg += `   ${i + 1}. ${d.nama}\n`;
-      });
+      msg += `👨‍🏫 *Dosen:* ${item.tim_pengajar.map(d => d.nama).join(', ')}\n`;
     }
-
     msg += `📍 *Ruang Offline:* ${default_ruangan}\n`;
-    msg += `🌐 *Link Online:* ${default_zoom?.link || 'Tersedia di Zoom'}\n\n`;
+    msg += `🌐 *Link Online:* ${default_zoom?.link || '-'}\n\n`;
   });
 
   msg += `━━━━━━━━━━━━━━━━━━━━\n`;
-  msg += `💡 *Catatan:* Sistem perkuliahan berselang-seling antara minggu Offline (Tatap Muka di ${default_ruangan}) dan Online (Zoom).\n`;
-  msg += `Gunakan \`${prefix}jadwal\` atau \`${prefix}jadwal besok\` untuk melihat status spesifik hari ini/besok.`;
-
-  return msg;
-}
-
-/**
- * Format pesan pengingat personal ke WhatsApp Dosen (Japri)
- */
-export function formatLecturerDirectMessage(lecturerGroup, formattedDate) {
-  const { dosen, schedules, kampus, fakultas, program_studi } = lecturerGroup;
-
-  let msg = `Assalamu'alaikum Warahmatullahi Wabarakatuh,\n`;
-  msg += `Selamat Pagi Bapak/Ibu *${dosen.nama}* 🙏\n\n`;
-  msg += `Mengingatkan kembali jadwal mengajar Anda hari ini di *${program_studi}* (${fakultas} - ${kampus}):\n`;
-  msg += `🗓️ *Hari/Tgl:* ${formattedDate}\n`;
-  msg += `━━━━━━━━━━━━━━━━━━━━\n\n`;
-
-  schedules.forEach((item, index) => {
-    const isOnline = item.tipe.toLowerCase() === 'online';
-    const num = schedules.length > 1 ? `${NUMBER_EMOJIS[index] || (index + 1) + '.'} ` : '';
-
-    msg += `${num}📚 *${item.mata_kuliah}*\n`;
-    if (item.pertemuan_ke) {
-      msg += `📌 *Sesi:* Pertemuan ke-${item.pertemuan_ke}\n`;
-    }
-    if (item.topik) {
-      msg += `🎯 *Pokok Bahasan:* ${item.topik}\n`;
-    }
-    msg += `⏰ *Waktu:* ${item.jam_mulai} - ${item.jam_selesai} WITA/WIB\n`;
-    
-    // Status bertugas / rekan
-    if (item.dosen_pengajar) {
-      const isMe = dosen.nama.includes(item.dosen_pengajar) || item.dosen_pengajar.includes(dosen.nama);
-      if (isMe) {
-        msg += `👨‍🏫 *Status:* Anda terjadwal mengajar pada sesi ini.\n`;
-      } else {
-        msg += `👨‍🏫 *Dosen Pengampu Sesi Ini:* ${item.dosen_pengajar}\n`;
-      }
-    }
-
-    // Rekan Tim Pengajar
-    if (item.tim_pengajar && item.tim_pengajar.length > 1) {
-      const rekan = item.tim_pengajar.filter(d => !d.nama.includes(dosen.nama));
-      if (rekan.length > 0) {
-        msg += `👥 *Rekan Tim Pengajar:* ${rekan.map(r => r.nama).join(', ')}\n`;
-      }
-    }
-
-    if (isOnline) {
-      msg += formatOnlineMeetingBlock(item.zoom);
-    } else {
-      msg += `📍 *Metode Perkuliahan:* 🟢 *OFFLINE (Tatap Muka)*\n`;
-      msg += `🏢 *Ruangan Kelas:* Ruang *${item.ruangan || 'G1.103'}*\n`;
-    }
-
-    msg += `\n`;
-  });
-
-  msg += `━━━━━━━━━━━━━━━━━━━━\n`;
-  msg += `Terima kasih banyak atas dedikasi Bapak/Ibu dalam perkuliahan hari ini. Semoga senantiasa diberikan kelancaran & kesehatan. 🤲\n\n`;
-  msg += `_Pesan otomatis dari Sistem Informasi Akademik MIKOM FISIP ULM_`;
-
-  return msg;
-}
-
-/**
- * Format pesan pengingat H-1 (Sore hari jam 17:00 WITA) untuk WhatsApp Group
- */
-export function formatHMinus1GroupMessage(scheduleData, formattedTomorrowDate) {
-  const { kampus, fakultas, program_studi, semester, angkatan, hari, schedules } = scheduleData;
-  const prefix = config.prefix || '!';
-
-  let msg = `📢 *PENGINGAT KULIAH BESOK (H-1)* 📢\n`;
-  msg += `🏛️ *${program_studi}*\n`;
-  msg += `🏫 ${fakultas} - ${kampus}\n`;
-  msg += `🎓 ${semester} (Angkatan ${angkatan})\n`;
-  msg += `🗓️ *Hari/Tgl Besok:* ${formattedTomorrowDate}\n`;
-  msg += `━━━━━━━━━━━━━━━━━━━━\n\n`;
-
-  if (!schedules || schedules.length === 0) {
-    msg += `🎉 *Besok hari ${hari} tidak ada agenda perkuliahan.* 🎉\n`;
-    msg += `Selamat menikmati waktu istirahat & belajar mandiri. ✨\n\n`;
-    msg += `━━━━━━━━━━━━━━━━━━━━\n`;
-    return msg;
-  }
-
-  msg += `Bapak/Ibu & Rekan-rekan mahasiswa, berikut agenda perkuliahan esok hari:\n\n`;
-
-  schedules.forEach((item, index) => {
-    const num = NUMBER_EMOJIS[index] || `[${index + 1}]`;
-    const isOnline = item.tipe.toLowerCase() === 'online';
-
-    msg += `${num} *${item.mata_kuliah}*\n`;
-    if (item.pertemuan_ke) {
-      msg += `📌 *Sesi:* Pertemuan ke-${item.pertemuan_ke}\n`;
-    }
-    if (item.topik) {
-      msg += `🎯 *Materi/Topik:* ${item.topik}\n`;
-    }
-    msg += `⏰ *Waktu:* ${item.jam_mulai} - ${item.jam_selesai} WITA\n`;
-    
-    if (item.dosen_pengajar) {
-      msg += `👨‍🏫 *Dosen Bertugas:* ${item.dosen_pengajar}\n`;
-    } else if (item.tim_pengajar && item.tim_pengajar.length > 0) {
-      msg += `👥 *Tim Pengajar:*\n`;
-      item.tim_pengajar.forEach((d, i) => {
-        msg += `   ${i + 1}. ${d.nama}\n`;
-      });
-    }
-
-    if (isOnline) {
-      msg += formatOnlineMeetingBlock(item.zoom);
-    } else {
-      msg += `📍 *Metode:* 🟢 *OFFLINE (Tatap Muka)*\n`;
-      msg += `🏢 *Lokasi Ruangan:* Ruang *${item.ruangan || 'G1.103'}*\n`;
-    }
-
-    msg += `\n`;
-  });
-
-  msg += `━━━━━━━━━━━━━━━━━━━━\n`;
-  msg += `💡 _Persiapkan materi dan tugas perkuliahan dengan baik._\n`;
-  msg += `_Pengingat 30 menit sebelum setiap sesi akan dikirimkan otomatis esok hari. Selamat beristirahat!_ 🌙`;
-
-  return msg;
-}
-
-/**
- * Format pesan konfirmasi H-1 sore hari ke Dosen Pengampu (Japri)
- */
-export function formatHMinus1LecturerMessage(lecturerGroup, formattedTomorrowDate) {
-  const { dosen, schedules, kampus, fakultas, program_studi } = lecturerGroup;
-
-  let msg = `Assalamu'alaikum Warahmatullahi Wabarakatuh,\n`;
-  msg += `Selamat Sore Bapak/Ibu *${dosen.nama}* 🙏\n\n`;
-  msg += `Mohon izin mengingatkan kembali agenda perkuliahan esok hari di *${program_studi}* (${fakultas} - ${kampus}):\n`;
-  msg += `🗓️ *Hari/Tgl:* ${formattedTomorrowDate}\n`;
-  msg += `━━━━━━━━━━━━━━━━━━━━\n\n`;
-
-  schedules.forEach((item, index) => {
-    const isOnline = item.tipe.toLowerCase() === 'online';
-    const num = schedules.length > 1 ? `${NUMBER_EMOJIS[index] || (index + 1) + '.'} ` : '';
-
-    msg += `${num}📚 *${item.mata_kuliah}*\n`;
-    if (item.pertemuan_ke) {
-      msg += `📌 *Sesi:* Pertemuan ke-${item.pertemuan_ke}\n`;
-    }
-    if (item.topik) {
-      msg += `🎯 *Pokok Bahasan:* ${item.topik}\n`;
-    }
-    msg += `⏰ *Waktu:* ${item.jam_mulai} - ${item.jam_selesai} WITA\n`;
-    
-    if (item.dosen_pengajar) {
-      const isMe = dosen.nama.includes(item.dosen_pengajar) || item.dosen_pengajar.includes(dosen.nama);
-      if (isMe) {
-        msg += `👨‍🏫 *Status:* Anda terjadwal mengajar pada sesi ini.\n`;
-      } else {
-        msg += `👨‍🏫 *Dosen Pengampu Sesi Ini:* ${item.dosen_pengajar}\n`;
-      }
-    }
-
-    if (item.tim_pengajar && item.tim_pengajar.length > 1) {
-      const rekan = item.tim_pengajar.filter(d => !d.nama.includes(dosen.nama));
-      if (rekan.length > 0) {
-        msg += `👥 *Rekan Tim Pengajar:* ${rekan.map(r => r.nama).join(', ')}\n`;
-      }
-    }
-
-    if (isOnline) {
-      msg += formatOnlineMeetingBlock(item.zoom);
-    } else {
-      msg += `📍 *Metode Perkuliahan:* 🟢 *OFFLINE (Tatap Muka)*\n`;
-      msg += `🏢 *Ruangan Kelas:* Ruang *${item.ruangan || 'G1.103'}*\n`;
-    }
-
-    msg += `\n`;
-  });
-
-  msg += `━━━━━━━━━━━━━━━━━━━━\n`;
-  msg += `Mohon konfirmasi atau arahan sekiranya terdapat penyesuaian jadwal / materi perkuliahan. Terima kasih banyak atas dedikasi dan kesediaan Bapak/Ibu. 🤲\n\n`;
-  msg += `_Pesan konfirmasi otomatis dari Sistem Informasi Akademik MIKOM FISIP ULM_`;
-
-  return msg;
-}
-
-/**
- * Format pesan pengingat 30 menit sebelum sesi kuliah dimulai (Single Course Focus)
- */
-export function formatCourseReminderMessage(courseItem, generalInfo, formattedDate) {
-  const { kampus, fakultas, program_studi } = generalInfo;
-  const isOnline = courseItem.tipe.toLowerCase() === 'online';
-
-  let msg = `🔔 *PENGINGAT KULIAH (30 MENIT LAGI)* 🔔\n`;
-  msg += `🏛️ *${program_studi}* (${fakultas} - ${kampus})\n`;
-  msg += `🗓️ *Hari/Tgl:* ${formattedDate}\n`;
-  msg += `━━━━━━━━━━━━━━━━━━━━\n\n`;
-
-  msg += `📚 *Mata Kuliah:* *${courseItem.mata_kuliah}*\n`;
-  if (courseItem.pertemuan_ke) {
-    msg += `📌 *Sesi:* Pertemuan ke-${courseItem.pertemuan_ke}\n`;
-  }
-  if (courseItem.topik) {
-    msg += `🎯 *Pokok Bahasan:* ${courseItem.topik}\n`;
-  }
-  msg += `⏰ *Waktu Mulai:* *${courseItem.jam_mulai} - ${courseItem.jam_selesai} WITA*\n\n`;
-
-  if (courseItem.dosen_pengajar) {
-    msg += `👨‍🏫 *Dosen Pengampu Sesi Ini:* *${courseItem.dosen_pengajar}*\n\n`;
-  } else if (courseItem.tim_pengajar && courseItem.tim_pengajar.length > 0) {
-    msg += `👥 *Dosen Pengampu:*\n`;
-    courseItem.tim_pengajar.forEach((d, i) => {
-      msg += `   ${i + 1}. ${d.nama}\n`;
-    });
-    msg += `\n`;
-  }
-
-  if (isOnline) {
-    msg += formatOnlineMeetingBlock(courseItem.zoom);
-  } else {
-    msg += `📍 *Metode:* 🟢 *OFFLINE (Tatap Muka)*\n`;
-    msg += `🏢 *Lokasi Ruangan:* Ruang *${courseItem.ruangan || 'G1.103'}*\n`;
-  }
-
-  msg += `\n━━━━━━━━━━━━━━━━━━━━\n`;
-  msg += `_Silakan bersiap-siap dan bergabung tepat waktu. Selamat belajar!_ ✨`;
-
-  return msg;
-}
-
-/**
- * Format pesan pengingat 30 menit sebelum sesi kuliah dimulai khusus untuk Dosen Pengampu (Japri)
- */
-export function formatCourseReminderLecturerMessage(courseItem, generalInfo, formattedDate, lecturerName) {
-  const { kampus, fakultas, program_studi } = generalInfo;
-  const isOnline = courseItem.tipe.toLowerCase() === 'online';
-
-  const startHour = parseInt((courseItem.jam_mulai || '08').split('.')[0], 10);
-  let greeting = 'Pagi';
-  if (startHour >= 11 && startHour < 15) greeting = 'Siang';
-  else if (startHour >= 15 && startHour < 18) greeting = 'Sore';
-  else if (startHour >= 18) greeting = 'Malam';
-
-  let msg = `Assalamu'alaikum Warahmatullahi Wabarakatuh,\n`;
-  msg += `Selamat ${greeting} Bapak/Ibu *${lecturerName}* 🙏\n\n`;
-  msg += `Mohon izin mengingatkan kembali, perkuliahan di *${program_studi}* (${fakultas} - ${kampus}) akan segera dimulai dalam waktu *30 menit ke depan*:\n\n`;
-
-  msg += `📚 *Mata Kuliah:* *${courseItem.mata_kuliah}*\n`;
-  if (courseItem.pertemuan_ke) {
-    msg += `📌 *Sesi:* Pertemuan ke-${courseItem.pertemuan_ke}\n`;
-  }
-  if (courseItem.topik) {
-    msg += `🎯 *Pokok Bahasan:* ${courseItem.topik}\n`;
-  }
-  msg += `⏰ *Waktu Perkuliahan:* *${courseItem.jam_mulai} - ${courseItem.jam_selesai} WITA*\n\n`;
-
-  if (isOnline) {
-    msg += formatOnlineMeetingBlock(courseItem.zoom);
-  } else {
-    msg += `📍 *Metode Perkuliahan:* 🟢 *OFFLINE (Tatap Muka)*\n`;
-    msg += `🏢 *Lokasi Ruangan:* Ruang *${courseItem.ruangan || 'G1.103'}* (Gedung Pascasarjana FISIP ULM)\n`;
-  }
-
-  msg += `\n━━━━━━━━━━━━━━━━━━━━\n`;
-  msg += `Rekan-rekan mahasiswa telah bersiap untuk mengikuti perkuliahan. Terima kasih banyak atas dedikasi dan kesediaan Bapak/Ibu. 🤲✨\n\n`;
-  msg += `_Pesan pengingat otomatis dari Sistem Informasi Akademik MIKOM FISIP ULM_`;
+  msg += `Gunakan \`${prefix}jadwal\` atau \`${prefix}jadwal besok\` untuk cek status terbaru.`;
 
   return msg;
 }
@@ -395,46 +263,41 @@ export function formatHelpMessage(prefix = '!') {
 Perintah yang tersedia:
 
 📌 *Cek Jadwal Kuliah:*
-• \`${prefix}jadwal\` 👉 Jadwal kuliah hari ini (lengkap pertemuan & dosen).
+• \`${prefix}jadwal\` 👉 Jadwal kuliah hari ini (real-time dari Google Sheet).
 • \`${prefix}jadwal besok\` 👉 Jadwal kuliah esok hari.
 • \`${prefix}jadwal jumat\` / \`${prefix}jadwal sabtu\` 👉 Daftar matkul hari Jum'at / Sabtu.
 
 🔍 *Pencarian & Informasi:*
-• \`${prefix}zoom\` 👉 Menampilkan link Zoom Meeting perkuliahan online.
-• \`${prefix}cari [matkul/dosen]\` 👉 Cari jadwal berdasarkan mata kuliah atau nama dosen.
-
-⚙️ *Lainnya:*
+• \`${prefix}zoom\` 👉 Menampilkan link perkuliahan daring & ruangan.
+• \`${prefix}cari [matkul/dosen]\` 👉 Cari jadwal berdasarkan mata kuliah atau dosen.
 • \`${prefix}ping\` 👉 Cek status aktif bot.
-• \`${prefix}info\` 👉 Informasi prodi dan kalender kuliah.
 ━━━━━━━━━━━━━━━━━━━━`;
 }
 
 /**
- * Format pencarian / zoom
+ * Format info link online & ruangan
  */
 export function formatZoomSearchResult(results, defaultZoom, defaultRuangan) {
-  const isMeet = defaultZoom?.link?.includes('meet.google.com') || (defaultZoom?.topik && defaultZoom?.topik.toLowerCase().includes('google meet'));
+  const isMeet =
+    defaultZoom?.link?.includes('meet.google.com') ||
+    (defaultZoom?.topik && defaultZoom.topik.toLowerCase().includes('google meet'));
   const platformName = isMeet ? 'Google Meet' : 'Zoom Meeting';
 
   let msg = `🔗 *INFORMASI LINK PERKULIAHAN DARING & RUANGAN* 🔗\n`;
   msg += `🏛️ *Magister Ilmu Komunikasi FISIP ULM*\n`;
   msg += `━━━━━━━━━━━━━━━━━━━━\n\n`;
-
   msg += `🌐 *Link ${platformName} (Kuliah Daring):*\n`;
-  msg += `🔗 ${defaultZoom?.link || 'https://meet.google.com'}\n`;
+  msg += `🔗 ${defaultZoom?.link || '-'}\n`;
   if (defaultZoom?.meeting_id && defaultZoom.meeting_id !== '-' && !isMeet) {
     msg += `🔑 Meeting ID: ${defaultZoom.meeting_id}\n`;
   }
   if (defaultZoom?.passcode && defaultZoom.passcode !== '-' && !isMeet) {
     msg += `🔐 Passcode: ${defaultZoom.passcode}\n`;
   }
-  msg += `\n`;
-
-  msg += `🏢 *Ruangan Kelas (Kuliah Tatap Muka):*\n`;
+  msg += `\n🏢 *Ruangan Kelas (Tatap Muka):*\n`;
   msg += `🚪 Ruang: *${defaultRuangan || 'G1.103'}*\n\n`;
-
   msg += `━━━━━━━━━━━━━━━━━━━━\n`;
-  msg += `💡 _Ketik \`${config.prefix || '!'}jadwal\` untuk cek apakah hari ini jadwal Online atau Offline._`;
+  msg += `💡 _Ketik \`${config.prefix || '!'}jadwal\` untuk cek status Online/Offline hari ini._`;
 
   return msg;
 }

@@ -1,13 +1,21 @@
-name: Broadcast Jadwal Kuliah Pagi
+name: Broadcast Jadwal Kuliah Pagi (Ke WAG Mahasiswa)
 
 on:
   schedule:
-    # 21:00 UTC = 05:00 WITA (04:00 WIB)
-    # 4 = Kamis malam UTC (Jum'at pagi 05:00 WITA)
-    # 5 = Jum'at malam UTC (Sabtu pagi 05:00 WITA)
-    # HANYA berjalan di hari Jum'at & Sabtu pagi. Hari Minggu-Kamis tidak akan jalan!
-    - cron: '53 20 * * 4,5'
-  workflow_dispatch: # Memungkinkan tombol "Run workflow" manual di GitHub UI
+    # 22:00 UTC = 06:00 WITA keesokan harinya (efektif terkirim sekitar 06:05 - 06:30 WITA)
+    # Berjalan setiap hari: otomatis DIAM jika hari ini tidak ada jadwal di Google Sheet.
+    # Normalnya aktif Jum'at pagi & Sabtu pagi, serta otomatis mendukung kuliah pengganti.
+    - cron: '0 22 * * *'
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: 'Pilih mode: morning (Jadwal Pagi) atau update (Update Perubahan Mendadak Hari H)'
+        required: false
+        default: 'morning'
+        type: choice
+        options:
+          - morning
+          - update
 
 jobs:
   broadcast:
@@ -24,8 +32,12 @@ jobs:
       - name: Install Dependencies
         run: npm install --no-audit --no-fund
 
-      - name: Run Morning Broadcast
+      - name: Kirim Jadwal Kuliah ke WAG Mahasiswa
         env:
           SESSION_DATA_BASE64: ${{ secrets.SESSION_DATA_BASE64 }}
+          GOOGLE_SHEET_API_URL: ${{ secrets.GOOGLE_SHEET_API_URL }}
+          GOOGLE_SHEET_CSV_URL: ${{ secrets.GOOGLE_SHEET_CSV_URL }}
+          SHEET_EDIT_URL: ${{ secrets.SHEET_EDIT_URL }}
+          TARGET_GROUP_ID: ${{ secrets.TARGET_GROUP_ID }}
           TZ: 'Asia/Makassar'
-        run: node broadcast_runner.js morning
+        run: node broadcast_runner.js "${{ github.event.inputs.mode || 'morning' }}"

@@ -1,37 +1,15 @@
-name: Broadcast Pengingat Kuliah H-30 Menit
+name: Update Perubahan Jadwal Mendadak (Manual)
 
+# Catatan:
+# Pengingat otomatis H-30 menit sebelumnya dinonaktifkan agar lebih sederhana
+# dan tidak mengganggu dosen/grup. Workflow ini tetap dipertahankan untuk
+# pemicu manual kirim "Update Perubahan Jadwal Hari Ini" ke WAG jika ada
+# perubahan mendadak dari dosen setelah broadcast pagi terkirim.
 on:
-  schedule:
-    # ── JUM'AT (UTC) ──
-    # 13:30 WITA = 05:30 UTC Jum'at (Pengingat Matkul Siang: 14.00)
-    - cron: '30 5 * * 5'
-    # 16:00 WITA = 08:00 UTC Jum'at (Pengingat Matkul Sore: 16.30)
-    - cron: '0 8 * * 5'
-    # 18:15 WITA = 10:15 UTC Jum'at (Pengingat Matkul Malam: 18.45)
-    - cron: '15 10 * * 5'
-
-    # ── SABTU (UTC) ──
-    # 07:30 / 08:00 WITA Sabtu = 23:30 / 00:00 UTC (Pengingat Sesi 1 Pagi: 08.00 - 08.30)
-    - cron: '30 23 * * 5'
-    - cron: '0 0 * * 6'
-    # 10:00 / 10:30 WITA Sabtu = 02:00 / 02:30 UTC (Pengingat Sesi 2 Siang: 10.30 - 11.00)
-    - cron: '0 2 * * 6'
-    - cron: '30 2 * * 6'
-    # 12:30 / 13:30 WITA Sabtu = 04:30 / 05:30 UTC (Pengingat Sesi 3 Sore: 13.00 - 14.00)
-    - cron: '30 4 * * 6'
-    - cron: '30 5 * * 6'
-    # 18:30 / 19:00 WITA Sabtu = 10:30 / 11:00 UTC (Pengingat Sesi 4 Malam: 19.00 - 19.30)
-    - cron: '30 10 * * 6'
-
   workflow_dispatch:
-    inputs:
-      course_index:
-        description: 'Index Matkul (0 = Sesi 1, 1 = Sesi 2, 2 = Sesi 3, 3 = Sesi 4) atau kosongkan untuk otomatis'
-        required: false
-        default: ''
 
 jobs:
-  course_reminder:
+  manual_update:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout Repository
@@ -45,8 +23,11 @@ jobs:
       - name: Install Dependencies
         run: npm install --no-audit --no-fund
 
-      - name: Run H-30 Minute Course Reminder
+      - name: Kirim Update Jadwal Hari Ini ke WAG
         env:
           SESSION_DATA_BASE64: ${{ secrets.SESSION_DATA_BASE64 }}
+          GOOGLE_SHEET_API_URL: ${{ secrets.GOOGLE_SHEET_API_URL }}
+          GOOGLE_SHEET_CSV_URL: ${{ secrets.GOOGLE_SHEET_CSV_URL }}
+          TARGET_GROUP_ID: ${{ secrets.TARGET_GROUP_ID }}
           TZ: 'Asia/Makassar'
-        run: node broadcast_runner.js course_reminder "${{ github.event.inputs.course_index }}"
+        run: node broadcast_runner.js update

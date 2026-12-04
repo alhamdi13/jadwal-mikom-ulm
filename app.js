@@ -256,14 +256,21 @@ function initTodaySpotlight() {
   const today = new Date();
   const todayISO = formatDateISO(today);
 
-  // Cek apakah hari ini ada jadwal perkuliahan
+  // Cek apakah hari ini ada jadwal perkuliahan aktif (bukan Libur)
   const todayClasses = ACADEMIC_DATA.jadwal.filter(item => {
+    const meetingToday = (item.pertemuan || []).find(p => p.tanggal === todayISO);
+    if (meetingToday) return meetingToday.status !== 'Libur';
     return (item.tanggal_offline || []).includes(todayISO) || (item.tanggal_online || []).includes(todayISO);
   });
 
   if (todayClasses.length > 0) {
-    const isOnline = (todayClasses[0].tanggal_online || []).includes(todayISO);
-    
+    const firstMeeting = (todayClasses[0].pertemuan || []).find(p => p.tanggal === todayISO);
+    const isOnline = firstMeeting
+      ? String(firstMeeting.metode || '').toLowerCase() === 'online'
+      : (todayClasses[0].tanggal_online || []).includes(todayISO);
+    const isMeet = (ACADEMIC_DATA.default_zoom?.link || '').includes('meet.google.com');
+    const platformName = isMeet ? 'Google Meet' : 'Zoom Meeting';
+
     spotlightEl.className = `status-spotlight ${isOnline ? 'online' : 'offline'}`;
     spotlightEl.innerHTML = `
       <div class="status-label">Status Perkuliahan Hari Ini</div>
@@ -272,12 +279,12 @@ function initTodaySpotlight() {
       </div>
       <div class="status-detail">
         ${isOnline 
-          ? `Tersedia via Zoom Meeting (${todayClasses.length} Mata Kuliah Hari Ini)` 
+          ? `Tersedia via ${platformName} (${todayClasses.length} Mata Kuliah Hari Ini)` 
           : `Gedung FISIP ULM — Ruang ${ACADEMIC_DATA.default_ruangan} (${todayClasses.length} Mata Kuliah Hari Ini)`}
       </div>
       <div>
         ${isOnline 
-          ? `<a href="${ACADEMIC_DATA.default_zoom.link}" target="_blank" class="quick-action-btn btn-blue" onclick="copyZoomInfo()">🚀 Buka Zoom Meeting</a>`
+          ? `<a href="${ACADEMIC_DATA.default_zoom.link}" target="_blank" class="quick-action-btn btn-blue" onclick="copyZoomInfo()">🚀 Buka ${platformName}</a>`
           : `<button class="quick-action-btn btn-green" onclick="showToast('📍 Lokasi: Ruang ${ACADEMIC_DATA.default_ruangan} Lantai 1 Gedung Pascasarjana FISIP ULM')">📍 Lokasi Ruang ${ACADEMIC_DATA.default_ruangan}</button>`}
       </div>
     `;
@@ -349,20 +356,40 @@ function renderScheduleCards(tab = 'today', searchQuery = '') {
   }
 
   container.innerHTML = list.map((item) => {
-    const isOnlineToday = (item.tanggal_online || []).includes(todayISO);
-    const isOfflineToday = (item.tanggal_offline || []).includes(todayISO);
-    
-    let modeBadge = `<span class="badge-mode offline">🟢 Berselang Online/Offline</span>`;
-    if (isOnlineToday) {
-      modeBadge = `<span class="badge-mode online">🌐 Hari Ini: ONLINE (Zoom)</span>`;
-    } else if (isOfflineToday) {
-      modeBadge = `<span class="badge-mode offline">🟢 Hari Ini: OFFLINE (${ACADEMIC_DATA.default_ruangan})</span>`;
-    }
-
     // Deteksi Pertemuan Aktif Hari Ini atau Pertemuan Terdekat
     const activeMeeting = (item.pertemuan || []).find(p => p.tanggal === todayISO);
     const nextMeeting = !activeMeeting ? (item.pertemuan || []).find(p => p.tanggal >= todayISO) : null;
     const currentMeeting = activeMeeting || nextMeeting;
+
+    const isMeetLink = (ACADEMIC_DATA.default_zoom?.link || '').includes('meet.google.com');
+    const onlineLabel = isMeetLink ? 'Google Meet' : 'Zoom';
+    const roomLabel = (currentMeeting && currentMeeting.lokasi_link && !/^https?:\/\//i.test(currentMeeting.lokasi_link))
+      ? currentMeeting.lokasi_link
+      : ACADEMIC_DATA.default_ruangan;
+
+    const isOnlineToday = activeMeeting
+      ? String(activeMeeting.metode || '').toLowerCase() === 'online'
+      : (item.tanggal_online || []).includes(todayISO);
+    const isOfflineToday = activeMeeting
+      ? String(activeMeeting.metode || '').toLowerCase() !== 'online'
+      : (item.tanggal_offline || []).includes(todayISO);
+
+    let modeBadge = `<span class="badge-mode offline">🟢 Berselang Online/Offline</span>`;
+    if (activeMeeting && activeMeeting.status === 'Libur') {
+      modeBadge = `<span class="badge-mode" style="background: rgba(239,68,68,0.16); color: #ef4444; border: 1px solid rgba(239,68,68,0.35);">❌ Ditiadakan / Ditunda</span>`;
+    } else if (isOnlineToday) {
+      modeBadge = `<span class="badge-mode online">🌐 Hari Ini: ONLINE (${onlineLabel})</span>`;
+    } else if (isOfflineToday) {
+      modeBadge = `<span class="badge-mode offline">🟢 Hari Ini: OFFLINE (${roomLabel})</span>`;
+    }
+
+    const formatMeetingStatusPill = (status) => {
+      if (!status) return '';
+      if (status === 'FIX') return `<span style="display:inline-block;margin-top:4px;padding:2px 8px;border-radius:999px;font-size:0.72rem;font-weight:700;background:rgba(16,185,129,0.16);color:#10b981;">✅ Terkonfirmasi</span>`;
+      if (status === 'Berubah') return `<span style="display:inline-block;margin-top:4px;padding:2px 8px;border-radius:999px;font-size:0.72rem;font-weight:700;background:rgba(245,158,11,0.18);color:#f59e0b;">⚠️ Perubahan Jadwal</span>`;
+      if (status === 'Libur') return `<span style="display:inline-block;margin-top:4px;padding:2px 8px;border-radius:999px;font-size:0.72rem;font-weight:700;background:rgba(239,68,68,0.16);color:#ef4444;">❌ Ditiadakan / Ditunda</span>`;
+      return `<span style="display:inline-block;margin-top:4px;padding:2px 8px;border-radius:999px;font-size:0.72rem;font-weight:700;background:rgba(148,163,184,0.18);color:#94a3b8;">⏳ Menunggu konfirmasi dosen</span>`;
+    };
 
     let meetingBadgeHtml = '';
     let topicPreviewHtml = '';
@@ -372,38 +399,49 @@ function renderScheduleCards(tab = 'today', searchQuery = '') {
         <div class="card-meeting-badge active">
           <span>🎯</span>
           <div>
-            <strong>Hari Ini: Pertemuan ke-${activeMeeting.sesi}</strong> (${activeMeeting.metode})<br>
-            <span style="font-size: 0.74rem;">👨‍🏫 Dosen Pengampu: <strong>${activeMeeting.dosen_pengajar}</strong></span>
+            <strong>Hari Ini:${activeMeeting.sesi ? ` Pertemuan ke-${activeMeeting.sesi}` : ' Sesi Kuliah'}</strong> (${activeMeeting.metode || 'Offline'})<br>
+            <span style="font-size: 0.74rem;">👨‍🏫 Dosen Pengampu: <strong>${activeMeeting.dosen_pengajar || '-'}</strong></span><br>
+            ${formatMeetingStatusPill(activeMeeting.status)}
+            ${activeMeeting.catatan ? `<div style="font-size:0.74rem;margin-top:4px;color:var(--text-secondary);">📝 ${activeMeeting.catatan}</div>` : ''}
           </div>
         </div>
       `;
-      topicPreviewHtml = `
-        <div class="card-topic-preview">
-          📖 <strong>Topik Hari Ini:</strong> <em>${activeMeeting.topik}</em>
-        </div>
-      `;
+      if (activeMeeting.topik) {
+        topicPreviewHtml = `
+          <div class="card-topic-preview">
+            📖 <strong>Topik Hari Ini:</strong> <em>${activeMeeting.topik}</em>
+          </div>
+        `;
+      }
     } else if (nextMeeting) {
       meetingBadgeHtml = `
         <div class="card-meeting-badge upcoming">
           <span>📌</span>
           <div>
-            <strong>Pertemuan Terdekat: Sesi ${nextMeeting.sesi} (${nextMeeting.tanggal})</strong><br>
-            <span style="font-size: 0.74rem;">👨‍🏫 Dosen Bertugas: <strong>${nextMeeting.dosen_pengajar}</strong></span>
+            <strong>Pertemuan Terdekat:${nextMeeting.sesi ? ` Sesi ${nextMeeting.sesi}` : ''} (${nextMeeting.tanggal})</strong><br>
+            <span style="font-size: 0.74rem;">👨‍🏫 Dosen Bertugas: <strong>${nextMeeting.dosen_pengajar || '-'}</strong></span><br>
+            ${formatMeetingStatusPill(nextMeeting.status)}
+            ${nextMeeting.catatan ? `<div style="font-size:0.74rem;margin-top:4px;color:var(--text-secondary);">📝 ${nextMeeting.catatan}</div>` : ''}
           </div>
         </div>
       `;
-      topicPreviewHtml = `
-        <div class="card-topic-preview">
-          📖 <strong>Topik Sesi ${nextMeeting.sesi}:</strong> <em>${nextMeeting.topik}</em>
-        </div>
-      `;
+      if (nextMeeting.topik) {
+        topicPreviewHtml = `
+          <div class="card-topic-preview">
+            📖 <strong>Topik${nextMeeting.sesi ? ` Sesi ${nextMeeting.sesi}` : ''}:</strong> <em>${nextMeeting.topik}</em>
+          </div>
+        `;
+      }
     }
+
+    const displayJamMulai = (currentMeeting && currentMeeting.jam_mulai) || item.jam_mulai;
+    const displayJamSelesai = (currentMeeting && currentMeeting.jam_selesai) || item.jam_selesai;
 
     return `
       <div class="schedule-card">
         <div>
           <div class="card-header">
-            <span class="card-time-badge">⏰ ${item.hari}, ${item.jam_mulai} - ${item.jam_selesai} WITA</span>
+            <span class="card-time-badge">⏰ ${item.hari}, ${displayJamMulai} - ${displayJamSelesai} WITA</span>
             ${modeBadge}
           </div>
 
@@ -1224,14 +1262,113 @@ async function syncTasksFromCloud(manualTrigger = false) {
           updateGlobalRoomLabels();
         }
 
-        // C. Handle Dynamic Schedule Adjustments
-        if (data.schedule && Array.isArray(data.schedule) && data.schedule.length > 0) {
+        // Helper normalisasi jam ("8.3" -> "08.30", "14" -> "14.00") & nama hari dari ISO date
+        const normalizeWebTime = (val) => {
+          if (val === null || val === undefined || val === '') return '';
+          const raw = String(val).trim().replace(':', '.');
+          if (/^\d{1,2}$/.test(raw)) return `${raw.padStart(2, '0')}.00`;
+          const parts = raw.split('.');
+          if (parts.length === 2) {
+            const h = parts[0].padStart(2, '0');
+            const m = parts[1].length === 1 ? `${parts[1]}0` : parts[1].padStart(2, '0');
+            return `${h}.${m}`;
+          }
+          return raw;
+        };
+        const getDayNameFromISO = (isoStr) => {
+          const days = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', "Jum'at", 'Sabtu'];
+          const parts = String(isoStr || '').split('-').map(Number);
+          if (parts.length !== 3) return '';
+          return days[new Date(Date.UTC(parts[0], parts[1] - 1, parts[2], 12, 0, 0)).getUTCDay()];
+        };
+
+        // C. Prioritas Utama: Sinkronisasi Real-time dari Tab "Jadwal" (1 Baris = 1 Pertemuan)
+        if (Array.isArray(data.jadwal_pertemuan) && data.jadwal_pertemuan.length > 0) {
+          const groupedByCourse = new Map();
+          data.jadwal_pertemuan.forEach(row => {
+            const key = String(row.mata_kuliah || '').trim();
+            if (!key || !row.tanggal) return;
+            if (!groupedByCourse.has(key)) groupedByCourse.set(key, []);
+            groupedByCourse.get(key).push(row);
+          });
+
+          const todayISO = formatDateISO(new Date());
+
+          groupedByCourse.forEach((rows, matkulName) => {
+            rows.sort((a, b) => String(a.tanggal).localeCompare(String(b.tanggal)));
+            let targetCourse = ACADEMIC_DATA.jadwal.find(
+              m => m.mata_kuliah.toLowerCase() === matkulName.toLowerCase()
+            );
+
+            if (!targetCourse) {
+              const firstRow = rows[0];
+              targetCourse = {
+                id: 'MK-SHEET-' + (ACADEMIC_DATA.jadwal.length + 1),
+                hari: getDayNameFromISO(firstRow.tanggal) || "Jum'at",
+                jam_mulai: normalizeWebTime(firstRow.jam_mulai) || '08.00',
+                jam_selesai: normalizeWebTime(firstRow.jam_selesai) || '10.30',
+                mata_kuliah: matkulName,
+                tim_pengajar: firstRow.dosen ? [{ nama: firstRow.dosen, no_hp: firstRow.no_hp || '' }] : [],
+                tanggal_offline: [],
+                tanggal_online: [],
+                pertemuan: []
+              };
+              ACADEMIC_DATA.jadwal.push(targetCourse);
+            }
+
+            targetCourse.tanggal_offline = [];
+            targetCourse.tanggal_online = [];
+            targetCourse.pertemuan = rows.map((r, idx) => {
+              const metode = String(r.metode || 'Offline').trim();
+              if (metode.toLowerCase() === 'online') {
+                targetCourse.tanggal_online.push(r.tanggal);
+              } else {
+                targetCourse.tanggal_offline.push(r.tanggal);
+              }
+              return {
+                sesi: r.pertemuan_ke || (idx + 1),
+                tanggal: r.tanggal,
+                metode: metode,
+                jam_mulai: normalizeWebTime(r.jam_mulai),
+                jam_selesai: normalizeWebTime(r.jam_selesai),
+                dosen_pengajar: r.dosen || '',
+                lokasi_link: r.lokasi_link || '',
+                status: r.status || 'Menunggu',
+                catatan: r.catatan || '',
+                topik: r.topik || ''
+              };
+            });
+
+            // Perbarui jam & hari kartu sesuai pertemuan hari ini atau pertemuan terdekat berikutnya
+            const activeOrNext =
+              targetCourse.pertemuan.find(p => p.tanggal === todayISO) ||
+              targetCourse.pertemuan.find(p => p.tanggal >= todayISO) ||
+              targetCourse.pertemuan[targetCourse.pertemuan.length - 1];
+
+            if (activeOrNext) {
+              const derivedDay = getDayNameFromISO(activeOrNext.tanggal);
+              if (derivedDay) targetCourse.hari = derivedDay;
+              if (activeOrNext.jam_mulai) targetCourse.jam_mulai = activeOrNext.jam_mulai;
+              if (activeOrNext.jam_selesai) targetCourse.jam_selesai = activeOrNext.jam_selesai;
+              if (activeOrNext.dosen_pengajar) targetCourse.dosen_pengajar_aktif = activeOrNext.dosen_pengajar;
+            }
+          });
+
+          initTodaySpotlight();
+          const activeDayBtn = document.querySelector('.mobile-day-btn.active');
+          const dayKey = activeDayBtn ? activeDayBtn.getAttribute('data-day') : 'today';
+          renderScheduleCards(dayKey);
+          renderCalendar();
+          renderBroadcastTab();
+          renderLecturerDirectory();
+        } else if (data.schedule && Array.isArray(data.schedule) && data.schedule.length > 0) {
+          // Fallback: Tab "PenyesuaianJadwal" lama jika tab "Jadwal" belum diisi
           data.schedule.forEach(adj => {
             const targetCourse = ACADEMIC_DATA.jadwal.find(m => m.id === adj.matkulId || m.mata_kuliah === adj.mataKuliah);
             if (targetCourse) {
               if (adj.hari) targetCourse.hari = adj.hari;
-              if (adj.jamMulai) targetCourse.jam_mulai = adj.jamMulai;
-              if (adj.jamSelesai) targetCourse.jam_selesai = adj.jamSelesai;
+              if (adj.jamMulai) targetCourse.jam_mulai = normalizeWebTime(adj.jamMulai);
+              if (adj.jamSelesai) targetCourse.jam_selesai = normalizeWebTime(adj.jamSelesai);
               if (adj.dosenPengajar) targetCourse.dosen_pengajar_aktif = adj.dosenPengajar;
             }
           });
@@ -1402,7 +1539,9 @@ window.testGSheetConnection = async function() {
     const res = await fetch(url, { method: 'GET', cache: 'no-store' });
     if (res.ok) {
       const data = await res.json();
-      alert(`🎉 Sukses terhubung ke Google Sheet!\n\nJumlah data tugas ditemukan di sheet: ${Array.isArray(data) ? data.length : 0} baris.`);
+      const tasksCount = Array.isArray(data) ? data.length : (data.tasks || []).length;
+      const jadwalCount = Array.isArray(data.jadwal_pertemuan) ? data.jadwal_pertemuan.length : 0;
+      alert(`🎉 Sukses terhubung ke Google Sheet!\n\n📋 Daftar Tugas: ${tasksCount} baris\n📅 Jadwal Pertemuan: ${jadwalCount} sesi`);
     } else {
       alert(`⚠️ Server Google merespons dengan status: HTTP ${res.status}. Pastikan deployment diset sebagai 'Anyone' (Siapa saja).`);
     }

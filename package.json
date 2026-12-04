@@ -1,13 +1,14 @@
 {
   "name": "wa-jadwal-kuliah-bot",
-  "version": "1.0.0",
-  "description": "Bot WhatsApp Otomatis untuk Jadwal Kuliah ke WAG & Notifikasi Dosen (Online/Zoom & Offline)",
+  "version": "2.0.0",
+  "description": "Bot WhatsApp Jadwal Kuliah MIKOM FISIP ULM (Google Sheet + Pengingat Pengurus H-1 + Broadcast WAG Pagi)",
   "main": "src/index.js",
   "type": "module",
   "scripts": {
     "start": "node src/index.js",
-    "broadcast": "node broadcast_runner.js",
-    "export:session": "node export_session.js",
+    "broadcast:h1": "node broadcast_runner.js h_minus_1",
+    "broadcast:morning": "node broadcast_runner.js morning",
+    "broadcast:update": "node broadcast_runner.js update",
     "test:dry-run": "node test_dry_run.js"
   },
   "dependencies": {

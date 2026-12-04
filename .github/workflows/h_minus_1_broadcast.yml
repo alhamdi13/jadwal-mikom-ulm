@@ -1,12 +1,13 @@
-name: Konfirmasi Jadwal Kuliah Dosen H-1 Sore
+name: Pengingat Konfirmasi Dosen H-1 Sore (Ke HP Pengurus)
 
 on:
   schedule:
-    # 08:53 UTC = 16:53 WITA (15:53 WIB)
-    # 4 = Kamis sore (konfirmasi jadwal kuliah Jum'at ke Dosen Pengampu)
-    # 5 = Jum'at sore (konfirmasi jadwal kuliah Sabtu ke Dosen Pengampu)
-    - cron: '53 8 * * 4,5'
-  workflow_dispatch: # Memungkinkan tombol "Run workflow" manual di GitHub UI
+    # 08:00 UTC = 16:00 WITA (runner GitHub biasanya aktif antara 16:05 - 16:30 WITA)
+    # Berjalan setiap hari: otomatis DIAM jika besok tidak ada jadwal di Google Sheet.
+    # Normalnya aktif Kamis sore (kuliah Jum'at) & Jum'at sore (kuliah Sabtu),
+    # serta otomatis mendeteksi jika dosen membuat kuliah pengganti di hari lain.
+    - cron: '0 8 * * *'
+  workflow_dispatch: # Tombol "Run workflow" manual di GitHub UI
 
 jobs:
   broadcast_h_minus_1:
@@ -23,8 +24,12 @@ jobs:
       - name: Install Dependencies
         run: npm install --no-audit --no-fund
 
-      - name: Run H-1 Lecturer Confirmation
+      - name: Kirim Link Konfirmasi Dosen ke HP Pengurus
         env:
           SESSION_DATA_BASE64: ${{ secrets.SESSION_DATA_BASE64 }}
+          GOOGLE_SHEET_API_URL: ${{ secrets.GOOGLE_SHEET_API_URL }}
+          GOOGLE_SHEET_CSV_URL: ${{ secrets.GOOGLE_SHEET_CSV_URL }}
+          SHEET_EDIT_URL: ${{ secrets.SHEET_EDIT_URL }}
+          ADMIN_PHONE_NUMBERS: ${{ secrets.ADMIN_PHONE_NUMBERS }}
           TZ: 'Asia/Makassar'
         run: node broadcast_runner.js h_minus_1

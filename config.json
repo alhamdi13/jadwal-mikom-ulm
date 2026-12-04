@@ -4,11 +4,11 @@
   "timezone": "Asia/Makassar",
   "scheduler": {
     "enableMorningBroadcast": true,
-    "morningBroadcastCron": "30 6 * * *",
-    "enableLecturerDirectMessage": true,
+    "morningBroadcastCron": "15 6 * * *",
+    "enableAdminHMinus1Reminder": true,
+    "hMinus1Cron": "30 16 * * *",
     "enableGroupBroadcast": true,
-    "reminderMinutesBeforeClass": 30,
-    "enableClassReminder": false
+    "enableLecturerDirectMessage": false
   },
   "targetGroups": [
     {
@@ -18,12 +18,15 @@
     }
   ],
   "dataSource": {
-    "type": "json",
-    "jsonFilePath": "./data/jadwal_kuliah.json",
-    "googleSheetCsvUrl": ""
+    "type": "google_sheet",
+    "googleSheetApiUrl": "https://script.google.com/macros/s/AKfycbx2oJwXKXdw-svMyEdYLMbY0XolmERpMXJe8sirZODiiUK57L5O8iv7XlS9sy-jteDg/exec",
+    "googleSheetCsvUrl": "",
+    "sheetEditUrl": "https://docs.google.com/spreadsheets/d/1QIHb-jsKgl6OygT-R9U9zadjPN9DLyurThiJZmsgc7c/edit",
+    "jsonFilePath": "./data/jadwal_kuliah.json"
   },
+  "adminName": "Samsul Aziz",
+  "adminRole": "Ketua Kelas MIKOM 2026",
   "adminPhoneNumbers": [
-    "6281348013888",
-    "6281294901982"
+    "6282157226624"
   ]
 }
