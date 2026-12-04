@@ -1235,12 +1235,108 @@ window.openEditScheduleModal = function (tanggal = null, matkul = null) {
   document.getElementById('editSchedJamMulai').value = existing ? existing.jam_mulai : '14.00';
   document.getElementById('editSchedJamSelesai').value = existing ? existing.jam_selesai : '16.30';
   document.getElementById('editSchedMetode').value = existing ? existing.metode : 'Offline';
-  document.getElementById('editSchedDosen').value = existing ? existing.dosen : '';
   document.getElementById('editSchedLokasi').value = existing ? existing.lokasi_link : '';
   document.getElementById('editSchedCatatan').value = existing ? existing.catatan : '';
 
+  renderEditScheduleDosenPicker(existing ? existing.dosen : '');
   document.getElementById('editScheduleModalOverlay').classList.add('active');
 };
+
+window.renderEditScheduleDosenPicker = function (selectedName = null) {
+  const matkulName = document.getElementById('editSchedMatkul')?.value || '';
+  const course = (ACADEMIC_DATA.jadwal || []).find(m => m.mata_kuliah === matkulName);
+  const teamNames = (course?.tim_pengajar || []).map(d => d.nama).filter(Boolean);
+
+  const allDosenNames = Array.from(
+    new Set([
+      ...(STATE.sheetLecturers || []).map(d => d.nama),
+      ...(ACADEMIC_DATA.daftar_dosen || []).map(d => d.nama)
+    ])
+  ).filter(n => n && !n.toLowerCase().includes('samsul') && !n.toLowerCase().includes('masrina'));
+
+  const otherNames = allDosenNames.filter(n => !teamNames.some(t => isSameLecturer(t, n)));
+
+  const currentVal =
+    selectedName !== null
+      ? selectedName
+      : getSelectedEditDosenValue() || teamNames[0] || '';
+
+  // 1. Render 1-tap chips untuk Tim Pengajar mata kuliah ini
+  const chipsEl = document.getElementById('editSchedTeamChips');
+  if (chipsEl) {
+    chipsEl.innerHTML = teamNames
+      .map(name => {
+        const isSelected = isSameLecturer(name, currentVal);
+        const safeName = esc(name).replace(/'/g, "\\'");
+        return `<button type="button" class="btn btn-sm ${isSelected ? 'btn-green' : 'btn-ghost'}" onclick="pickEditTeamDosen('${safeName}')">${isSelected ? '✓ ' : ''}${esc(name)}</button>`;
+      })
+      .join('');
+  }
+
+  // 2. Render dropdown dengan kelompok Tim Pengajar + Dosen Lainnya + Ketik Manual
+  const selEl = document.getElementById('editSchedDosenSelect');
+  const customEl = document.getElementById('editSchedDosenCustom');
+  if (!selEl) return;
+
+  let html = '';
+  if (teamNames.length > 0) {
+    html += `<optgroup label="Tim Pengajar Mata Kuliah Ini">`;
+    html += teamNames.map(n => `<option value="${esc(n)}">${esc(n)}</option>`).join('');
+    html += `</optgroup>`;
+  }
+  if (otherNames.length > 0) {
+    html += `<optgroup label="Dosen MIKOM Lainnya">`;
+    html += otherNames.map(n => `<option value="${esc(n)}">${esc(n)}</option>`).join('');
+    html += `</optgroup>`;
+  }
+  html += `<option value="__custom__">✏️ Ketik Nama Dosen Lain / Tamu...</option>`;
+  selEl.innerHTML = html;
+
+  const matchedOption = [...teamNames, ...otherNames].find(n => isSameLecturer(n, currentVal));
+  if (matchedOption) {
+    selEl.value = matchedOption;
+    if (customEl) {
+      customEl.style.display = 'none';
+      customEl.value = '';
+    }
+  } else if (currentVal) {
+    selEl.value = '__custom__';
+    if (customEl) {
+      customEl.style.display = 'block';
+      customEl.value = currentVal;
+    }
+  } else if (teamNames.length > 0) {
+    selEl.value = teamNames[0];
+    if (customEl) customEl.style.display = 'none';
+  }
+};
+
+window.pickEditTeamDosen = function (name) {
+  renderEditScheduleDosenPicker(name);
+};
+
+window.onEditSchedDosenSelectChange = function () {
+  const selEl = document.getElementById('editSchedDosenSelect');
+  const customEl = document.getElementById('editSchedDosenCustom');
+  if (!selEl || !customEl) return;
+  if (selEl.value === '__custom__') {
+    customEl.style.display = 'block';
+    customEl.focus();
+  } else {
+    customEl.style.display = 'none';
+    renderEditScheduleDosenPicker(selEl.value);
+  }
+};
+
+function getSelectedEditDosenValue() {
+  const selEl = document.getElementById('editSchedDosenSelect');
+  const customEl = document.getElementById('editSchedDosenCustom');
+  if (!selEl) return '';
+  if (selEl.value === '__custom__') {
+    return (customEl?.value || '').trim();
+  }
+  return selEl.value.trim();
+}
 
 window.saveEditedSchedule = async function () {
   const origTanggal = document.getElementById('editSchedOrigTanggal').value.trim();
@@ -1253,7 +1349,7 @@ window.saveEditedSchedule = async function () {
     return;
   }
 
-  const dosen = document.getElementById('editSchedDosen').value.trim();
+  const dosen = getSelectedEditDosenValue();
   const updatedItem = {
     tanggal,
     jam_mulai: normalizeTime(document.getElementById('editSchedJamMulai').value),
@@ -1395,16 +1491,6 @@ function populateCourseSelects() {
   const editSchedSel = document.getElementById('editSchedMatkul');
   if (editSchedSel) {
     editSchedSel.innerHTML = names.map(n => `<option value="${esc(n)}">${esc(n)}</option>`).join('');
-  }
-  const dosenListEl = document.getElementById('dosenDatalist');
-  if (dosenListEl) {
-    const dosenNames = Array.from(
-      new Set([
-        ...(STATE.sheetLecturers || []).map(d => d.nama),
-        ...(ACADEMIC_DATA.daftar_dosen || []).map(d => d.nama)
-      ])
-    ).filter(n => n && !n.toLowerCase().includes('samsul') && !n.toLowerCase().includes('masrina'));
-    dosenListEl.innerHTML = dosenNames.map(n => `<option value="${esc(n)}"></option>`).join('');
   }
 }
 
