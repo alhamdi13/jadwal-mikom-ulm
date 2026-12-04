@@ -206,12 +206,12 @@
       <div class="section-header-row">
         <div>
           <h2>👑 Panel Ketua Kelas (Samsul Aziz)</h2>
-          <p>Kelola konfirmasi dosen, edit jadwal di Google Sheet, dan kirim pengumuman ke WAG.</p>
+          <p>Hubungi dosen, ubah jadwal langsung di sini, dan kirim pengumuman ke WAG — otomatis tersimpan ke cloud &amp; bot WA.</p>
         </div>
         <div class="section-actions">
-          <a id="btnOpenGoogleSheet" href="https://docs.google.com/spreadsheets/d/1QIHb-jsKgl6OygT-R9U9zadjPN9DLyurThiJZmsgc7c/edit" target="_blank" class="btn btn-green">
-            📊 Edit Jadwal di Google Sheet
-          </a>
+          <button type="button" class="btn btn-primary" onclick="openEditScheduleModal()">
+            ➕ Tambah Sesi / Pengganti
+          </button>
         </div>
       </div>
 
@@ -233,7 +233,7 @@
         <div class="ketua-lecturers-list" id="ketuaLecturersList"></div>
 
         <div class="ketua-tip">
-          💡 Setelah dosen membalas (tetap / ubah jam / ganti hari / libur), klik <strong>Edit Jadwal di Google Sheet</strong> di atas lalu ubah kolom <strong>Status</strong> (<code>FIX</code> / <code>Berubah</code> / <code>Libur</code>).
+          💡 Setelah dosen membalas: klik <strong>✅ FIX</strong> jika jadwal tetap, atau klik <strong>✏️ Ubah</strong> langsung di sini untuk mengganti hari, jam, metode, atau menandai libur. Perubahan otomatis tersinkron ke seluruh mahasiswa &amp; Bot WA pagi!
         </div>
       </div>
 
@@ -400,6 +400,85 @@
       <div class="modal-footer">
         <button type="button" class="btn btn-ghost" onclick="copyRevisionMessage()">📋 Salin</button>
         <button type="button" class="btn btn-green" onclick="sendRevisionToWA()">💬 Kirim ke WAG</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================================================================
+       MODAL 4: EDIT / TAMBAH JADWAL PERTEMUAN LANGSUNG DI WEB
+       ================================================================ -->
+  <div class="modal-overlay" id="editScheduleModalOverlay" onclick="closeModal('editScheduleModalOverlay')">
+    <div class="modal-content" onclick="event.stopPropagation()">
+      <div class="modal-header">
+        <h3 id="editScheduleModalTitle">✏️ Ubah Jadwal Pertemuan</h3>
+        <button type="button" class="modal-close" onclick="closeModal('editScheduleModalOverlay')">&times;</button>
+      </div>
+      <div class="modal-body">
+        <input type="hidden" id="editSchedOrigTanggal">
+        <input type="hidden" id="editSchedOrigMatkul">
+        <input type="hidden" id="editSchedPertemuanKe">
+        <input type="hidden" id="editSchedTopik">
+
+        <div class="form-group">
+          <label class="form-label" for="editSchedMatkul">Mata Kuliah</label>
+          <select id="editSchedMatkul" class="form-input"></select>
+        </div>
+
+        <div class="settings-form-grid" style="margin-bottom: 0;">
+          <div class="form-group">
+            <label class="form-label" for="editSchedTanggal">🗓️ Tanggal Kuliah</label>
+            <input type="date" id="editSchedTanggal" class="form-input">
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="editSchedStatus">📌 Status Konfirmasi</label>
+            <select id="editSchedStatus" class="form-input">
+              <option value="FIX">✅ FIX (Terkonfirmasi)</option>
+              <option value="Berubah">⚠️ Berubah (Ada Penyesuaian)</option>
+              <option value="Menunggu">⏳ Menunggu Konfirmasi Dosen</option>
+              <option value="Libur">❌ Libur / Ditunda</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="settings-form-grid" style="margin-bottom: 0;">
+          <div class="form-group">
+            <label class="form-label" for="editSchedJamMulai">⏰ Jam Mulai (WITA)</label>
+            <input type="text" id="editSchedJamMulai" class="form-input" placeholder="14.00">
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="editSchedJamSelesai">⏰ Jam Selesai (WITA)</label>
+            <input type="text" id="editSchedJamSelesai" class="form-input" placeholder="16.30">
+          </div>
+        </div>
+
+        <div class="settings-form-grid" style="margin-bottom: 0;">
+          <div class="form-group">
+            <label class="form-label" for="editSchedMetode">📍 Metode Kuliah</label>
+            <select id="editSchedMetode" class="form-input">
+              <option value="Offline">🟢 Offline (Tatap Muka)</option>
+              <option value="Online">🌐 Online (Google Meet / Zoom)</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="editSchedDosen">👨‍🏫 Dosen Bertugas</label>
+            <input type="text" id="editSchedDosen" class="form-input" list="dosenDatalist" placeholder="Nama dosen...">
+            <datalist id="dosenDatalist"></datalist>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="editSchedLokasi">🏢 Ruang / Link Khusus (Opsional — kosongkan untuk pakai default)</label>
+          <input type="text" id="editSchedLokasi" class="form-input" placeholder="Misal: Ruang G1.104 atau https://zoom.us/...">
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="editSchedCatatan">📝 Catatan untuk Mahasiswa (Opsional)</label>
+          <input type="text" id="editSchedCatatan" class="form-input" placeholder="Misal: Mundur ke jam 15.00 atas arahan dosen / Diganti tugas mandiri">
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-ghost" onclick="closeModal('editScheduleModalOverlay')">Batal</button>
+        <button type="button" class="btn btn-green" onclick="saveEditedSchedule()">💾 Simpan Perubahan</button>
       </div>
     </div>
   </div>

@@ -526,8 +526,6 @@ function updateLocationLabels() {
   if (stripTag) stripTag.textContent = `Ruang ${room}`;
   const infoRoom = document.getElementById('infoCurrentRoom');
   if (infoRoom) infoRoom.textContent = `Ruang ${room} (Lantai 1)`;
-  const sheetBtn = document.getElementById('btnOpenGoogleSheet');
-  if (sheetBtn) sheetBtn.href = STATE.sheetUrl || GSHEET_EDIT_URL;
 }
 
 // ============================================================================
@@ -1104,18 +1102,25 @@ function renderKetuaPanel() {
       listEl.innerHTML = meetings
         .map(m => {
           const waUrl = buildLecturerWaUrl(m, targetDate);
+          const safeDate = esc(m.tanggal).replace(/'/g, "\\'");
+          const safeMatkul = esc(m.mata_kuliah).replace(/'/g, "\\'");
           return `
             <div class="ketua-lecturer-row">
               <div class="ketua-lecturer-info">
                 <strong>${esc(m.dosen || 'Dosen belum ditentukan')}</strong>
                 <span>📚 ${esc(m.mata_kuliah)} · ⏰ ${esc(m.jam_mulai)}–${esc(m.jam_selesai)} WITA · ${esc(m.metode)}</span>
+                ${m.catatan ? `<span>📝 ${esc(m.catatan)}</span>` : ''}
                 <div style="margin-top:6px;">${renderStatusBadgeHtml(m.status)}</div>
               </div>
-              ${m.status === 'Libur'
-                ? `<span class="badge badge-libur">Sudah Libur</span>`
-                : waUrl
+              <div style="display:flex; gap:6px; flex-wrap:wrap; align-items:center;">
+                ${m.status !== 'Libur' && waUrl
                   ? `<a href="${waUrl}" target="_blank" class="btn btn-sm btn-green">💬 WA Dosen</a>`
-                  : `<span class="badge badge-menunggu">No HP belum ada</span>`}
+                  : ''}
+                ${m.status !== 'FIX' && m.status !== 'Libur'
+                  ? `<button type="button" class="btn btn-sm btn-primary" onclick="quickMarkMeetingFix('${safeDate}', '${safeMatkul}')" title="Tandai jadwal ini sudah dikonfirmasi dosen (FIX)">✅ FIX</button>`
+                  : ''}
+                <button type="button" class="btn btn-sm btn-ghost" onclick="openEditScheduleModal('${safeDate}', '${safeMatkul}')">✏️ Ubah</button>
+              </div>
             </div>
           `;
         })
@@ -1172,6 +1177,124 @@ window.saveQuickSettings = async function () {
       settings: { default_ruangan, zoom_link, zoom_meeting_id, zoom_passcode }
     },
     '✅ Ruang & Link Online tersimpan ke Google Sheet!'
+  );
+};
+
+// ============================================================================
+// EDIT JADWAL & 1-KLIK FIX LANGSUNG DI WEB PANEL KETUA
+// ============================================================================
+function ensureSheetMeetingsSeeded() {
+  if (STATE.sheetMeetings.length === 0) {
+    STATE.sheetMeetings = getAllFlatMeetings().map(m => ({ ...m }));
+  }
+}
+
+window.quickMarkMeetingFix = async function (tanggal, matkul) {
+  ensureSheetMeetingsSeeded();
+  const target = STATE.sheetMeetings.find(
+    m => m.tanggal === tanggal && m.mata_kuliah === matkul
+  );
+  if (!target) return;
+
+  target.status = 'FIX';
+  mergeSheetMeetingsIntoAcademicData(STATE.sheetMeetings);
+  renderAll();
+  await pushToGoogleSheet(
+    {
+      type: 'jadwal_update',
+      originalTanggal: tanggal,
+      originalMatkul: matkul,
+      item: target
+    },
+    `✅ ${matkul} ditandai FIX & tersimpan ke cloud!`
+  );
+};
+
+window.openEditScheduleModal = function (tanggal = null, matkul = null) {
+  ensureSheetMeetingsSeeded();
+  const existing =
+    tanggal && matkul
+      ? STATE.sheetMeetings.find(m => m.tanggal === tanggal && m.mata_kuliah === matkul)
+      : null;
+
+  const { dateISO } = getNowWitaParts();
+  document.getElementById('editScheduleModalTitle').textContent = existing
+    ? '✏️ Ubah Jadwal Pertemuan'
+    : '➕ Tambah Sesi / Kuliah Pengganti';
+
+  document.getElementById('editSchedOrigTanggal').value = existing ? existing.tanggal : '';
+  document.getElementById('editSchedOrigMatkul').value = existing ? existing.mata_kuliah : '';
+  document.getElementById('editSchedPertemuanKe').value = existing?.pertemuan_ke || '';
+  document.getElementById('editSchedTopik').value = existing?.topik || '';
+
+  document.getElementById('editSchedMatkul').value = existing
+    ? existing.mata_kuliah
+    : (ACADEMIC_DATA.jadwal[0]?.mata_kuliah || '');
+  document.getElementById('editSchedTanggal').value = existing ? existing.tanggal : dateISO;
+  document.getElementById('editSchedStatus').value = existing ? existing.status : 'Berubah';
+  document.getElementById('editSchedJamMulai').value = existing ? existing.jam_mulai : '14.00';
+  document.getElementById('editSchedJamSelesai').value = existing ? existing.jam_selesai : '16.30';
+  document.getElementById('editSchedMetode').value = existing ? existing.metode : 'Offline';
+  document.getElementById('editSchedDosen').value = existing ? existing.dosen : '';
+  document.getElementById('editSchedLokasi').value = existing ? existing.lokasi_link : '';
+  document.getElementById('editSchedCatatan').value = existing ? existing.catatan : '';
+
+  document.getElementById('editScheduleModalOverlay').classList.add('active');
+};
+
+window.saveEditedSchedule = async function () {
+  const origTanggal = document.getElementById('editSchedOrigTanggal').value.trim();
+  const origMatkul = document.getElementById('editSchedOrigMatkul').value.trim();
+
+  const tanggal = document.getElementById('editSchedTanggal').value.trim();
+  const mata_kuliah = document.getElementById('editSchedMatkul').value.trim();
+  if (!tanggal || !mata_kuliah) {
+    showToast('⚠️ Tanggal dan Mata Kuliah wajib diisi.');
+    return;
+  }
+
+  const dosen = document.getElementById('editSchedDosen').value.trim();
+  const updatedItem = {
+    tanggal,
+    jam_mulai: normalizeTime(document.getElementById('editSchedJamMulai').value),
+    jam_selesai: normalizeTime(document.getElementById('editSchedJamSelesai').value),
+    mata_kuliah,
+    dosen,
+    no_hp: resolveLecturerPhone(dosen, ''),
+    metode: document.getElementById('editSchedMetode').value,
+    lokasi_link: document.getElementById('editSchedLokasi').value.trim(),
+    status: normalizeStatus(document.getElementById('editSchedStatus').value),
+    catatan: document.getElementById('editSchedCatatan').value.trim(),
+    pertemuan_ke: document.getElementById('editSchedPertemuanKe').value.trim() || null,
+    topik: document.getElementById('editSchedTopik').value.trim()
+  };
+
+  ensureSheetMeetingsSeeded();
+  const existingIdx =
+    origTanggal && origMatkul
+      ? STATE.sheetMeetings.findIndex(
+          m => m.tanggal === origTanggal && m.mata_kuliah === origMatkul
+        )
+      : -1;
+
+  if (existingIdx >= 0) {
+    STATE.sheetMeetings[existingIdx] = updatedItem;
+  } else {
+    STATE.sheetMeetings.push(updatedItem);
+  }
+
+  mergeSheetMeetingsIntoAcademicData(STATE.sheetMeetings);
+  closeModal('editScheduleModalOverlay');
+  renderAll();
+
+  await pushToGoogleSheet(
+    {
+      type: 'jadwal_update',
+      originalTanggal: origTanggal || tanggal,
+      originalMatkul: origMatkul || mata_kuliah,
+      item: updatedItem
+    },
+    '✅ Perubahan jadwal tersimpan ke cloud & sinkron ke Bot WA!'
   );
 };
 
@@ -1268,6 +1391,20 @@ function populateCourseSelects() {
   const revSel = document.getElementById('inputRevMatkul');
   if (revSel) {
     revSel.innerHTML = names.map(n => `<option value="${esc(n)}">${esc(n)}</option>`).join('');
+  }
+  const editSchedSel = document.getElementById('editSchedMatkul');
+  if (editSchedSel) {
+    editSchedSel.innerHTML = names.map(n => `<option value="${esc(n)}">${esc(n)}</option>`).join('');
+  }
+  const dosenListEl = document.getElementById('dosenDatalist');
+  if (dosenListEl) {
+    const dosenNames = Array.from(
+      new Set([
+        ...(STATE.sheetLecturers || []).map(d => d.nama),
+        ...(ACADEMIC_DATA.daftar_dosen || []).map(d => d.nama)
+      ])
+    ).filter(n => n && !n.toLowerCase().includes('samsul') && !n.toLowerCase().includes('masrina'));
+    dosenListEl.innerHTML = dosenNames.map(n => `<option value="${esc(n)}"></option>`).join('');
   }
 }
 

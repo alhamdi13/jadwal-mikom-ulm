@@ -479,6 +479,62 @@ function doPost(e) {
       return jsonResponse({ status: 'success', message: 'Pengaturan Zoom & Ruang disimpan ke Google Sheet' });
     }
 
+    // D. Update atau Tambah 1 Sesi Pertemuan langsung dari Web Panel Ketua (Tab "Jadwal")
+    if (targetType === 'jadwal_update' && postData.item) {
+      let jadwalSheet = ss.getSheetByName(SHEET_JADWAL);
+      if (!jadwalSheet) {
+        setupAllSheets();
+        jadwalSheet = ss.getSheetByName(SHEET_JADWAL);
+      }
+
+      const tz = ss.getSpreadsheetTimeZone() || 'Asia/Makassar';
+      const item = postData.item;
+      const origTanggal = String(postData.originalTanggal || item.tanggal || '').trim();
+      const origMatkul = String(postData.originalMatkul || item.mata_kuliah || '').trim().toLowerCase();
+
+      const newRow = [
+        String(item.tanggal || '').trim(),
+        formatTimeStr(item.jam_mulai),
+        formatTimeStr(item.jam_selesai),
+        String(item.mata_kuliah || '').trim(),
+        String(item.dosen || '').trim(),
+        String(item.metode || 'Offline').trim(),
+        String(item.lokasi_link || '').trim(),
+        String(item.status || 'Menunggu').trim(),
+        String(item.catatan || '').trim(),
+        item.pertemuan_ke ? String(item.pertemuan_ke).trim() : '',
+        String(item.topik || '').trim()
+      ];
+
+      jadwalSheet.getRange('A2:A500').setNumberFormat('yyyy-mm-dd');
+      jadwalSheet.getRange('B2:C500').setNumberFormat('@');
+
+      let matchedRowIdx = -1;
+      const lastRow = jadwalSheet.getLastRow();
+      if (lastRow > 1) {
+        const existing = jadwalSheet.getRange(2, 1, lastRow - 1, 11).getValues();
+        for (let i = 0; i < existing.length; i++) {
+          const rowDate = formatCellDate(existing[i][0], tz);
+          const rowMatkul = String(existing[i][3] || '').trim().toLowerCase();
+          if (rowDate === origTanggal && rowMatkul === origMatkul) {
+            matchedRowIdx = i + 2; // 1-indexed + header
+            break;
+          }
+        }
+      }
+
+      if (matchedRowIdx > 1) {
+        jadwalSheet.getRange(matchedRowIdx, 1, 1, 11).setValues([newRow]);
+      } else {
+        jadwalSheet.appendRow(newRow);
+      }
+
+      return jsonResponse({
+        status: 'success',
+        message: 'Jadwal pertemuan berhasil diperbarui langsung dari Web!'
+      });
+    }
+
     return jsonResponse({ status: 'success' });
   } catch (err) {
     return jsonResponse({ status: 'error', message: err.toString() });
