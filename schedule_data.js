@@ -438,12 +438,12 @@ const ACADEMIC_DATA = {
       matkul: ["Media dan Teknologi Komunikasi"]
     },
     {
-      nama: "Ibu Rina",
+      nama: "Ibu Masrina M.I.P",
       no_hp: "6282155540055",
       matkul: ["Sekretariat / Pengelola Akademik FISIP ULM"]
     },
     {
-      nama: "Samsul Azis",
+      nama: "Samsul Aziz",
       no_hp: "6282157226624",
       matkul: ["Ketua Kelas MIKOM Angkatan 2026"]
     }
