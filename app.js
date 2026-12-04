@@ -205,11 +205,29 @@ function getTimeOfDayLabel(jamMulai) {
   return 'malam';
 }
 
+const UI_ICONS = {
+  moon: `<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>`,
+  sun: `<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>`,
+  external: `<svg class="ico ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>`,
+  book: `<svg class="ico ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/></svg>`,
+  pin: `<svg class="ico ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>`,
+  edit: `<svg class="ico ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg>`,
+  trash: `<svg class="ico ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>`,
+  check: `<svg class="ico ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>`,
+  message: `<svg class="ico ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>`
+};
+
 function renderStatusBadgeHtml(status) {
-  if (status === 'FIX') return `<span class="badge badge-fix">✅ Terkonfirmasi</span>`;
-  if (status === 'Berubah') return `<span class="badge badge-berubah">⚠️ Perubahan Jadwal</span>`;
-  if (status === 'Libur') return `<span class="badge badge-libur">❌ Ditiadakan / Ditunda</span>`;
-  return `<span class="badge badge-menunggu">⏳ Menunggu konfirmasi dosen</span>`;
+  if (status === 'FIX') {
+    return `<span class="badge badge-fix"><span class="status-dot"></span>Terkonfirmasi</span>`;
+  }
+  if (status === 'Berubah') {
+    return `<span class="badge badge-berubah"><span class="status-dot"></span>Perubahan Jadwal</span>`;
+  }
+  if (status === 'Libur') {
+    return `<span class="badge badge-libur"><span class="status-dot"></span>Ditiadakan / Ditunda</span>`;
+  }
+  return `<span class="badge badge-menunggu"><span class="status-dot"></span>Menunggu konfirmasi dosen</span>`;
 }
 
 function statusTextForWA(status) {
@@ -222,17 +240,24 @@ function statusTextForWA(status) {
 // ============================================================================
 // THEME & CLOCK
 // ============================================================================
+function applyThemeMeta(theme) {
+  const meta = document.querySelector('meta[name="theme-color"]');
+  if (meta) meta.setAttribute('content', theme === 'dark' ? '#121110' : '#F9F8F5');
+}
+
 function initTheme() {
-  const saved = localStorage.getItem('sijadwal_theme') || 'dark';
+  const saved = localStorage.getItem('sijadwal_theme_v4') || 'light';
   document.documentElement.setAttribute('data-theme', saved);
+  applyThemeMeta(saved);
   const btn = document.getElementById('themeToggle');
   if (btn) {
-    btn.textContent = saved === 'dark' ? '🌙' : '☀️';
+    btn.innerHTML = saved === 'dark' ? UI_ICONS.sun : UI_ICONS.moon;
     btn.addEventListener('click', () => {
       const next = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
       document.documentElement.setAttribute('data-theme', next);
-      localStorage.setItem('sijadwal_theme', next);
-      btn.textContent = next === 'dark' ? '🌙' : '☀️';
+      localStorage.setItem('sijadwal_theme_v4', next);
+      applyThemeMeta(next);
+      btn.innerHTML = next === 'dark' ? UI_ICONS.sun : UI_ICONS.moon;
     });
   }
 }
@@ -368,11 +393,11 @@ async function syncFromGoogleSheet(manual = false) {
 
     setSyncStatus('Tersinkron Sheet', false);
     renderAll();
-    if (manual) showToast('✅ Data jadwal, tugas, & link berhasil disinkronkan!');
+    if (manual) showToast('Data jadwal, tugas, dan tautan berhasil disinkronkan.');
   } catch (err) {
     console.warn('Sync Google Sheet notice:', err);
     setSyncStatus('Mode Offline', false);
-    if (manual) showToast('⚠️ Gagal memuat dari Google Sheet, menampilkan data tersimpan.');
+    if (manual) showToast('Gagal memuat dari Google Sheet — menampilkan data tersimpan.');
   } finally {
     STATE.isSyncing = false;
   }
@@ -558,7 +583,7 @@ function updateLocationLabels() {
   const platform = getPlatformName(zoomLink);
 
   const heroTag = document.getElementById('heroLocationTag');
-  if (heroTag) heroTag.textContent = `📍 Ruang ${room} & ${platform}`;
+  if (heroTag) heroTag.textContent = `Ruang ${room} · ${platform}`;
   const stripTag = document.getElementById('weekStripRoomInfo');
   if (stripTag) stripTag.textContent = `Ruang ${room}`;
   const infoRoom = document.getElementById('infoCurrentRoom');
@@ -572,7 +597,7 @@ function updateLocationLabels() {
   const infoOpenBtn = document.getElementById('infoOnlineOpenBtn');
   if (infoOpenBtn) {
     infoOpenBtn.href = zoomLink;
-    infoOpenBtn.textContent = `🚀 Buka ${platform}`;
+    infoOpenBtn.innerHTML = `${UI_ICONS.external}<span>Buka ${esc(platform)}</span>`;
   }
   const infoMeta = document.getElementById('infoOnlineMeta');
   if (infoMeta) {
@@ -584,7 +609,7 @@ function updateLocationLabels() {
       parts.push(`Passcode: ${zoom.passcode}`);
     }
     if (parts.length > 0) {
-      infoMeta.textContent = `🔑 ${parts.join(' · ')}`;
+      infoMeta.textContent = parts.join(' · ');
       infoMeta.style.display = 'block';
     } else {
       infoMeta.style.display = 'none';
@@ -622,25 +647,25 @@ function renderHeroSpotlight() {
 
     const zoomCreds = [];
     if (isOnline && !customIsUrl && platform !== 'Google Meet') {
-      if (defaultZoom.meeting_id && defaultZoom.meeting_id !== '-') zoomCreds.push(`ID: ${defaultZoom.meeting_id}`);
-      if (defaultZoom.passcode && defaultZoom.passcode !== '-') zoomCreds.push(`Pass: ${defaultZoom.passcode}`);
+      if (defaultZoom.meeting_id && defaultZoom.meeting_id !== '-') zoomCreds.push(`ID ${defaultZoom.meeting_id}`);
+      if (defaultZoom.passcode && defaultZoom.passcode !== '-') zoomCreds.push(`Pass ${defaultZoom.passcode}`);
     }
 
     el.className = `status-spotlight ${isOnline ? 'online' : 'offline'}`;
     el.innerHTML = `
-      <div class="status-label">${isToday ? 'Perkuliahan Hari Ini' : `Jadwal Terdekat · ${formatFullDateID(nextDate)}`}</div>
-      <div class="status-title">${isOnline ? `🌐 KULIAH ONLINE (${esc(platform)})` : `🟢 TATAP MUKA (Ruang ${esc(activeRoom)})`}</div>
-      <div class="status-detail">${targetMeetings.length} sesi mulai pukul ${esc(first.jam_mulai)} WITA${zoomCreds.length ? ` · 🔑 ${esc(zoomCreds.join(' · '))}` : ''}</div>
+      <div class="status-label">${isToday ? 'Perkuliahan Hari Ini' : `Jadwal Terdekat · ${esc(formatFullDateID(nextDate))}`}</div>
+      <div class="status-title">${isOnline ? `Kuliah Daring · ${esc(platform)}` : `Tatap Muka · Ruang ${esc(activeRoom)}`}</div>
+      <div class="status-detail">${targetMeetings.length} sesi mulai pukul ${esc(first.jam_mulai)} WITA${zoomCreds.length ? ` · ${esc(zoomCreds.join(' · '))}` : ''}</div>
       ${isOnline
-        ? `<a href="${esc(activeLink)}" target="_blank" class="btn btn-sm btn-primary">🚀 Buka ${esc(platform)}</a>`
-        : `<span class="badge badge-offline">📍 Gedung Pascasarjana FISIP ULM</span>`}
+        ? `<a href="${esc(activeLink)}" target="_blank" class="btn btn-sm btn-primary">${UI_ICONS.external}<span>Buka ${esc(platform)}</span></a>`
+        : `<span class="status-location-note">${UI_ICONS.pin}<span>Gedung Pascasarjana FISIP ULM</span></span>`}
     `;
   } else {
     el.className = 'status-spotlight';
     el.innerHTML = `
       <div class="status-label">Status Perkuliahan</div>
-      <div class="status-title">🎉 Belum Ada Jadwal Terdekat</div>
-      <div class="status-detail">Perkuliahan rutin berlangsung setiap Jum'at &amp; Sabtu.</div>
+      <div class="status-title">Belum Ada Jadwal Terdekat</div>
+      <div class="status-detail">Perkuliahan rutin berlangsung setiap Jum'at dan Sabtu.</div>
     `;
   }
 
@@ -651,8 +676,8 @@ function renderHeroSpotlight() {
     if (pendingCount > 0) {
       banner.style.display = 'flex';
       banner.innerHTML = `
-        <span>📝 Ada <strong>${pendingCount} tugas aktif</strong> yang perlu diselesaikan.</span>
-        <button type="button" class="btn btn-sm btn-warning" onclick="switchMainTab('tugas')">Lihat Tugas →</button>
+        <span>Terdapat <strong>${pendingCount} tugas aktif</strong> yang perlu diselesaikan.</span>
+        <button type="button" class="btn btn-sm btn-warning" onclick="switchMainTab('tugas')">Lihat Papan Tugas &rarr;</button>
       `;
     } else {
       banner.style.display = 'none';
@@ -699,12 +724,12 @@ function renderScheduleSection() {
     if (extraMeetings.length > 0) {
       extraBanner.style.display = 'block';
       extraBanner.innerHTML = `
-        <strong style="display:block; margin-bottom:6px;">📌 Kuliah Pengganti / Hari Lain Terjadwal:</strong>
+        <strong style="display:block; margin-bottom:4px;">Kuliah Pengganti / Hari Lain Terjadwal</strong>
         ${extraMeetings
           .slice(0, 3)
           .map(
             m =>
-              `<div style="font-size:0.82rem; margin-top:4px;">• <strong>${esc(m.mata_kuliah)}</strong> — ${esc(formatFullDateID(m.tanggal))} (${esc(m.jam_mulai)}–${esc(m.jam_selesai)} WITA · ${esc(m.metode)})</div>`
+              `<div style="font-size:0.81rem; margin-top:3px;">&bull; <strong>${esc(m.mata_kuliah)}</strong> — ${esc(formatFullDateID(m.tanggal))} (${esc(m.jam_mulai)}–${esc(m.jam_selesai)} WITA · ${esc(m.metode)})</div>`
           )
           .join('')}
       `;
@@ -771,35 +796,46 @@ function renderScheduleSection() {
 
       return `
         <article class="schedule-card ${status === 'Libur' ? 'is-libur' : ''}">
-          <div>
-            <div class="card-top-badges">
-              <span class="time-badge">⏰ ${esc(jamMulai)} – ${esc(jamSelesai)} WITA</span>
-              ${isOnline
-                ? `<span class="badge badge-online">🌐 Online (${esc(platform)})</span>`
-                : `<span class="badge badge-offline">🟢 Offline (${esc(roomName)})</span>`}
+          <div class="agenda-time-col">
+            <div class="time-badge">${esc(jamMulai)} – ${esc(jamSelesai)}<span class="time-tz">WITA</span></div>
+            ${isOnline
+              ? `<span class="badge badge-online"><span class="status-dot"></span>Online · ${esc(platform)}</span>`
+              : `<span class="badge badge-offline"><span class="status-dot"></span>Offline · ${esc(roomName)}</span>`}
+          </div>
+
+          <div class="agenda-body-col">
+            <div class="agenda-header-meta">
+              ${renderStatusBadgeHtml(status)}
+              ${activeMeeting ? `<span class="meta-label" style="min-width:0;">${isToday ? 'Hari Ini' : esc(formatFullDateID(activeMeeting.tanggal))}${activeMeeting.sesi ? ` · Pertemuan ${esc(activeMeeting.sesi)}` : ''}</span>` : ''}
             </div>
 
             <h3 class="card-title">${esc(item.mata_kuliah)}</h3>
 
-            <div style="margin-bottom: 10px;">
-              ${renderStatusBadgeHtml(status)}
-            </div>
-
             <div class="card-meta">
-              ${activeMeeting ? `<div>🗓️ <strong>${isToday ? 'Hari Ini' : esc(formatFullDateID(activeMeeting.tanggal))}</strong>${activeMeeting.sesi ? ` · Pertemuan ${esc(activeMeeting.sesi)}` : ''}</div>` : ''}
-              <div>👨‍🏫 <strong>${esc(dosen)}</strong></div>
-              ${activeMeeting?.topik ? `<div>📖 ${esc(activeMeeting.topik)}</div>` : ''}
-              ${zoomCreds.length ? `<div>🔑 ${esc(zoomCreds.join(' · '))}</div>` : ''}
+              <div class="card-meta-row">
+                <span class="meta-label">Dosen</span>
+                <strong>${esc(dosen)}</strong>
+              </div>
+              ${activeMeeting?.topik ? `
+              <div class="card-meta-row">
+                <span class="meta-label">Topik</span>
+                <span>${esc(activeMeeting.topik)}</span>
+              </div>` : ''}
+              ${zoomCreds.length ? `
+              <div class="card-meta-row">
+                <span class="meta-label">Akses</span>
+                <span class="mono-inline">${esc(zoomCreds.join(' · '))}</span>
+              </div>` : ''}
             </div>
 
-            ${activeMeeting?.catatan ? `<div class="card-note-box">📝 ${esc(activeMeeting.catatan)}</div>` : ''}
+            ${activeMeeting?.catatan ? `<div class="card-note-box"><strong>Catatan:</strong> ${esc(activeMeeting.catatan)}</div>` : ''}
           </div>
 
           <div class="card-footer">
             ${status !== 'Libur' && isOnline
-              ? `<a href="${esc(meetingLink)}" target="_blank" class="btn btn-sm btn-primary">🚀 Buka ${esc(platform)}</a>`
-              : `<button type="button" class="btn btn-sm btn-ghost" onclick="showToast('📍 Ruang ${esc(roomName)} — Gedung Pascasarjana FISIP ULM')">📍 Ruang ${esc(roomName)}</button>`}
-            <button type="button" class="btn btn-sm btn-ghost" onclick="openSyllabusModal('${esc(item.id)}')">📖 16 Pertemuan</button>
+              ? `<a href="${esc(meetingLink)}" target="_blank" class="btn btn-sm btn-primary">${UI_ICONS.external}<span>Buka ${esc(platform)}</span></a>`
+              : `<button type="button" class="btn btn-sm btn-ghost" onclick="showToast('Ruang ${esc(roomName)} — Gedung Pascasarjana FISIP ULM')">${UI_ICONS.pin}<span>Ruang ${esc(roomName)}</span></button>`}
+            <button type="button" class="btn btn-sm btn-ghost" onclick="openSyllabusModal('${esc(item.id)}')">${UI_ICONS.book}<span>16 Pertemuan</span></button>
           </div>
         </article>
       `;
@@ -863,11 +899,11 @@ function renderWeekPatternStrip() {
         <div class="week-chip ${idx === 0 ? 'current' : ''}">
           <div class="week-chip-top">
             <span>${esc(w.label)}${idx === 0 ? ' · Terdekat' : ''}</span>
-            <span class="badge ${isOnline ? 'badge-online' : 'badge-offline'}" style="padding:2px 7px;">
-              ${isOnline ? '🌐 Online' : '🟢 Offline'}
+            <span class="badge ${isOnline ? 'badge-online' : 'badge-offline'}" style="padding:1px 7px;">
+              <span class="status-dot"></span>${isOnline ? 'Online' : 'Offline'}
             </span>
           </div>
-          <div class="week-chip-date">🗓️ ${esc(dateRange)}</div>
+          <div class="week-chip-date">${esc(dateRange)}</div>
         </div>
       `;
     })
@@ -894,7 +930,7 @@ function renderTasksSection() {
   else if (STATE.taskFilter === 'completed') filtered = filtered.filter(t => t.completed);
 
   if (filtered.length === 0) {
-    listEl.innerHTML = `<div class="empty-state">Belum ada tugas pada kategori ini. 🎉</div>`;
+    listEl.innerHTML = `<div class="empty-state">Belum ada tugas pada kategori ini.</div>`;
     return;
   }
 
@@ -903,11 +939,12 @@ function renderTasksSection() {
       <div class="task-card ${t.completed ? 'completed' : ''}">
         <div class="task-card-top">
           <div>
-            <span class="badge badge-online">${esc(t.matkul || 'Tugas Umum')}</span>
+            <div class="task-course-kicker">${esc(t.matkul || 'Tugas Umum')}</div>
             <div class="task-title">${esc(t.title)}</div>
           </div>
           <span class="badge ${t.completed ? 'badge-fix' : 'badge-berubah'}">
-            ${t.completed ? '✅ Selesai' : `⏰ ${esc(t.deadline || 'Tanpa deadline')}`}
+            <span class="status-dot"></span>
+            ${t.completed ? 'Selesai' : esc(t.deadline || 'Tanpa tenggat')}
           </span>
         </div>
 
@@ -915,14 +952,14 @@ function renderTasksSection() {
 
         <div class="task-footer">
           <div style="display:flex; gap:6px; flex-wrap:wrap;">
-            ${t.driveUrl ? `<a href="${esc(t.driveUrl)}" target="_blank" class="btn btn-sm btn-primary">📁 Buka Google Drive</a>` : ''}
+            ${t.driveUrl ? `<a href="${esc(t.driveUrl)}" target="_blank" class="btn btn-sm btn-primary">${UI_ICONS.external}<span>Buka Google Drive</span></a>` : ''}
           </div>
           <div style="display:flex; gap:6px; flex-wrap:wrap;">
             <button type="button" class="btn btn-sm btn-ghost" onclick="toggleTaskDone('${esc(t.id)}')">
-              ${t.completed ? '↩️ Buka Lagi' : '✅ Tandai Selesai'}
+              ${t.completed ? 'Buka Kembali' : `${UI_ICONS.check}<span>Tandai Selesai</span>`}
             </button>
-            <button type="button" class="btn btn-sm btn-ghost" onclick="openTaskModal('${esc(t.id)}')">✏️</button>
-            <button type="button" class="btn btn-sm btn-danger" onclick="deleteTask('${esc(t.id)}')">🗑️</button>
+            <button type="button" class="btn btn-sm btn-ghost" onclick="openTaskModal('${esc(t.id)}')" title="Ubah tugas" aria-label="Ubah tugas">${UI_ICONS.edit}</button>
+            <button type="button" class="btn btn-sm btn-danger" onclick="deleteTask('${esc(t.id)}')" title="Hapus tugas" aria-label="Hapus tugas">${UI_ICONS.trash}</button>
           </div>
         </div>
       </div>
@@ -932,7 +969,7 @@ function renderTasksSection() {
 
 window.openTaskModal = function (taskId = null) {
   const existing = taskId ? STATE.tasks.find(t => t.id === taskId) : null;
-  document.getElementById('taskModalTitle').textContent = existing ? '✏️ Edit Tugas' : '➕ Tambah Catatan Tugas';
+  document.getElementById('taskModalTitle').textContent = existing ? 'Ubah Catatan Tugas' : 'Tambah Catatan Tugas';
   document.getElementById('inputTaskId').value = existing ? existing.id : '';
   document.getElementById('inputTaskMatkul').value = existing ? existing.matkul : (ACADEMIC_DATA.jadwal[0]?.mata_kuliah || 'Tugas Umum');
   document.getElementById('inputTaskTitle').value = existing ? existing.title : '';
@@ -946,7 +983,7 @@ window.saveTaskFromModal = async function () {
   const id = document.getElementById('inputTaskId').value.trim();
   const title = document.getElementById('inputTaskTitle').value.trim();
   if (!title) {
-    showToast('⚠️ Judul tugas wajib diisi.');
+    showToast('Judul tugas wajib diisi.');
     return;
   }
 
@@ -973,7 +1010,7 @@ window.saveTaskFromModal = async function () {
   closeModal('taskModalOverlay');
   renderHeroSpotlight();
   renderTasksSection();
-  await pushToGoogleSheet({ type: 'tasks', tasks: STATE.tasks }, '✅ Tugas tersimpan ke Google Sheet!');
+  await pushToGoogleSheet({ type: 'tasks', tasks: STATE.tasks }, 'Tugas tersimpan ke Google Sheet.');
 };
 
 window.toggleTaskDone = async function (taskId) {
@@ -983,7 +1020,7 @@ window.toggleTaskDone = async function (taskId) {
   saveLocalTasks();
   renderHeroSpotlight();
   renderTasksSection();
-  await pushToGoogleSheet({ type: 'tasks', tasks: STATE.tasks }, '✅ Status tugas diperbarui!');
+  await pushToGoogleSheet({ type: 'tasks', tasks: STATE.tasks }, 'Status tugas diperbarui.');
 };
 
 window.deleteTask = async function (taskId) {
@@ -992,13 +1029,13 @@ window.deleteTask = async function (taskId) {
   saveLocalTasks();
   renderHeroSpotlight();
   renderTasksSection();
-  await pushToGoogleSheet({ type: 'tasks', tasks: STATE.tasks }, '🗑️ Tugas dihapus dari Google Sheet.');
+  await pushToGoogleSheet({ type: 'tasks', tasks: STATE.tasks }, 'Tugas dihapus dari Google Sheet.');
 };
 
 window.shareTasksToWAG = function () {
   const active = STATE.tasks.filter(t => !t.completed);
   if (active.length === 0) {
-    showToast('ℹ️ Tidak ada tugas aktif untuk dibagikan.');
+    showToast('Tidak ada tugas aktif untuk dibagikan.');
     return;
   }
   let text = `📝 *REKAP TUGAS AKTIF MIKOM 2026*\n━━━━━━━━━━━━━━━━━━━━\n\n`;
@@ -1034,8 +1071,8 @@ function renderLecturersSection() {
             <p>${esc((d.matkul || []).join(' · '))}</p>
           </div>
           ${phone
-            ? `<a href="https://wa.me/${phone}?text=${encodeURIComponent(greeting)}" target="_blank" class="btn btn-sm btn-green">💬 Hubungi via WhatsApp</a>`
-            : `<span class="badge badge-menunggu">Nomor belum tersedia</span>`}
+            ? `<a href="https://wa.me/${phone}?text=${encodeURIComponent(greeting)}" target="_blank" class="btn btn-sm btn-ghost">${UI_ICONS.message}<span>WhatsApp</span></a>`
+            : `<span class="badge badge-menunggu"><span class="status-dot"></span>Belum tersedia</span>`}
         </div>
       `;
     })
@@ -1175,7 +1212,7 @@ function renderKetuaPanel() {
 
   const dateBanner = document.getElementById('ketuaDateBanner');
   if (dateBanner) {
-    dateBanner.textContent = `🗓️ Jadwal: ${formatFullDateID(targetDate)} (${meetings.length} sesi)`;
+    dateBanner.textContent = `Jadwal ${formatFullDateID(targetDate)} · ${meetings.length} sesi`;
   }
 
   const listEl = document.getElementById('ketuaLecturersList');
@@ -1192,18 +1229,18 @@ function renderKetuaPanel() {
             <div class="ketua-lecturer-row">
               <div class="ketua-lecturer-info">
                 <strong>${esc(m.dosen || 'Dosen belum ditentukan')}</strong>
-                <span>📚 ${esc(m.mata_kuliah)} · ⏰ ${esc(m.jam_mulai)}–${esc(m.jam_selesai)} WITA · ${esc(m.metode)}</span>
-                ${m.catatan ? `<span>📝 ${esc(m.catatan)}</span>` : ''}
+                <span>${esc(m.mata_kuliah)} · ${esc(m.jam_mulai)}–${esc(m.jam_selesai)} WITA · ${esc(m.metode)}</span>
+                ${m.catatan ? `<span>Catatan: ${esc(m.catatan)}</span>` : ''}
                 <div style="margin-top:6px;">${renderStatusBadgeHtml(m.status)}</div>
               </div>
               <div style="display:flex; gap:6px; flex-wrap:wrap; align-items:center;">
                 ${m.status !== 'Libur' && waUrl
-                  ? `<a href="${waUrl}" target="_blank" class="btn btn-sm btn-green">💬 WA Dosen</a>`
+                  ? `<a href="${waUrl}" target="_blank" class="btn btn-sm btn-green">${UI_ICONS.message}<span>WA Dosen</span></a>`
                   : ''}
                 ${m.status !== 'FIX' && m.status !== 'Libur'
-                  ? `<button type="button" class="btn btn-sm btn-primary" onclick="quickMarkMeetingFix('${safeDate}', '${safeMatkul}')" title="Tandai jadwal ini sudah dikonfirmasi dosen (FIX)">✅ FIX</button>`
+                  ? `<button type="button" class="btn btn-sm btn-primary" onclick="quickMarkMeetingFix('${safeDate}', '${safeMatkul}')" title="Tandai jadwal ini sudah dikonfirmasi dosen (FIX)">${UI_ICONS.check}<span>Tandai FIX</span></button>`
                   : ''}
-                <button type="button" class="btn btn-sm btn-ghost" onclick="openEditScheduleModal('${safeDate}', '${safeMatkul}')">✏️ Ubah</button>
+                <button type="button" class="btn btn-sm btn-ghost" onclick="openEditScheduleModal('${safeDate}', '${safeMatkul}')">${UI_ICONS.edit}<span>Ubah</span></button>
               </div>
             </div>
           `;
@@ -1244,7 +1281,7 @@ function updateQuickPlatformUI(linkVal, forcedMode = null) {
 
   const badge = document.getElementById('quickPlatformBadge');
   if (badge) {
-    badge.textContent = isMeet ? '🌐 Google Meet' : '📹 Zoom Meeting';
+    badge.innerHTML = `<span class="status-dot"></span>${isMeet ? 'Google Meet' : 'Zoom Meeting'}`;
   }
 
   document.querySelectorAll('[data-qplatform]').forEach(btn => {
@@ -1260,23 +1297,23 @@ function updateQuickPlatformUI(linkVal, forcedMode = null) {
 
   if (isMeet) {
     if (linkInput) linkInput.placeholder = 'https://meet.google.com/xxx-xxxx-xxx';
-    if (idInput) idInput.placeholder = 'xxx-xxxx-xxx (otomatis dari link)';
+    if (idInput) idInput.placeholder = 'xxx-xxxx-xxx (otomatis dari tautan)';
     if (passInput) passInput.placeholder = '-';
-    if (idLabel) idLabel.textContent = '🔑 Kode Google Meet (Opsional)';
-    if (passLabel) passLabel.textContent = '🔐 Passcode (Tidak perlu untuk Google Meet)';
+    if (idLabel) idLabel.textContent = 'Kode Google Meet (Opsional)';
+    if (passLabel) passLabel.textContent = 'Passcode (Tidak perlu untuk Google Meet)';
     if (hint) {
       hint.innerHTML =
-        '💡 Mode <strong>Google Meet</strong>: cukup tempel link <code>https://meet.google.com/...</code> lalu klik <strong>Simpan &amp; Sinkronkan</strong>. Passcode otomatis diabaikan di pesan WA.';
+        'Mode <strong>Google Meet</strong>: cukup tempel tautan <code>https://meet.google.com/...</code> lalu klik <strong>Simpan &amp; Sinkronkan</strong>. Passcode otomatis diabaikan di pesan WA.';
     }
   } else {
     if (linkInput) linkInput.placeholder = 'https://zoom.us/j/89212345678?pwd=...';
     if (idInput) idInput.placeholder = 'Contoh: 892 1234 5678';
     if (passInput) passInput.placeholder = 'Contoh: 123456';
-    if (idLabel) idLabel.textContent = '🔑 Zoom Meeting ID';
-    if (passLabel) passLabel.textContent = '🔐 Zoom Passcode';
+    if (idLabel) idLabel.textContent = 'Zoom Meeting ID';
+    if (passLabel) passLabel.textContent = 'Zoom Passcode';
     if (hint) {
       hint.innerHTML =
-        '💡 Mode <strong>Zoom Meeting</strong>: tempel link Zoom (Meeting ID otomatis diekstrak bila ada di URL) dan isi Passcode jika diperlukan, lalu klik <strong>Simpan &amp; Sinkronkan</strong>.';
+        'Mode <strong>Zoom Meeting</strong>: tempel tautan Zoom (Meeting ID otomatis diekstrak bila ada di URL) dan isi Passcode jika diperlukan, lalu klik <strong>Simpan &amp; Sinkronkan</strong>.';
     }
   }
 }
@@ -1344,7 +1381,7 @@ window.testQuickLink = function () {
   const raw = document.getElementById('inputQuickLink')?.value || '';
   const url = normalizeMeetingUrl(raw);
   if (!url) {
-    showToast('⚠️ Masukkan link Google Meet atau Zoom terlebih dahulu.');
+    showToast('Masukkan tautan Google Meet atau Zoom terlebih dahulu.');
     return;
   }
   window.open(url, '_blank', 'noopener');
@@ -1352,7 +1389,7 @@ window.testQuickLink = function () {
 
 window.copyWagAnnouncement = function () {
   const text = document.getElementById('wagPreviewBox')?.textContent || '';
-  copyText(text, '📋 Pengumuman WAG disalin ke clipboard!');
+  copyText(text, 'Pengumuman WAG disalin ke clipboard.');
 };
 
 window.sendWagAnnouncement = function () {
@@ -1371,7 +1408,7 @@ window.saveQuickSettings = async function () {
   const default_ruangan = (roomEl?.value || '').trim() || 'G1.103';
   const zoom_link = normalizeMeetingUrl(linkEl?.value || '');
   if (!zoom_link) {
-    showToast('⚠️ Link Google Meet / Zoom tidak boleh kosong!');
+    showToast('Tautan Google Meet / Zoom tidak boleh kosong.');
     linkEl?.focus();
     return;
   }
@@ -1410,7 +1447,7 @@ window.saveQuickSettings = async function () {
 
   if (saveBtn) {
     saveBtn.disabled = true;
-    saveBtn.textContent = '⏳ Menyimpan...';
+    saveBtn.textContent = 'Menyimpan...';
   }
   if (syncInfo) syncInfo.textContent = 'Mengirim ke Google Sheet...';
 
@@ -1441,18 +1478,18 @@ window.saveQuickSettings = async function () {
 
   if (saveBtn) {
     saveBtn.disabled = false;
-    saveBtn.textContent = '💾 Simpan & Sinkronkan';
+    saveBtn.textContent = 'Simpan & Sinkronkan';
   }
 
   if (verified) {
     setSyncStatus('Tersinkron Sheet', false);
-    if (syncInfo) syncInfo.textContent = `✅ Tersinkron ke Google Sheet & Bot WA (${platform})`;
-    showToast(`✅ ${platform} & Ruang ${default_ruangan} tersinkron ke Google Sheet & Bot WA!`);
+    if (syncInfo) syncInfo.textContent = `Tersinkron ke Google Sheet & Bot WA (${platform})`;
+    showToast(`${platform} & Ruang ${default_ruangan} tersinkron ke Google Sheet & Bot WA.`);
   } else if (sentOk) {
-    if (syncInfo) syncInfo.textContent = '⚠️ Terkirim ke cloud — klik tombol sinkronisasi untuk cek ulang.';
-    showToast(`✅ Perubahan dikirim ke Google Sheet (${platform}).`);
+    if (syncInfo) syncInfo.textContent = 'Terkirim ke cloud — klik status sinkronisasi di atas untuk cek ulang.';
+    showToast(`Perubahan dikirim ke Google Sheet (${platform}).`);
   } else {
-    if (syncInfo) syncInfo.textContent = '⚠️ Tersimpan lokal (offline), belum tersinkron ke Google Sheet.';
+    if (syncInfo) syncInfo.textContent = 'Tersimpan lokal (offline), belum tersinkron ke Google Sheet.';
   }
 };
 
@@ -1482,7 +1519,7 @@ window.quickMarkMeetingFix = async function (tanggal, matkul) {
       originalMatkul: matkul,
       item: target
     },
-    `✅ ${matkul} ditandai FIX & tersimpan ke cloud!`
+    `${matkul} ditandai FIX & tersimpan ke Google Sheet.`
   );
 };
 
@@ -1495,8 +1532,8 @@ window.openEditScheduleModal = function (tanggal = null, matkul = null) {
 
   const { dateISO } = getNowWitaParts();
   document.getElementById('editScheduleModalTitle').textContent = existing
-    ? '✏️ Ubah Jadwal Pertemuan'
-    : '➕ Tambah Sesi / Kuliah Pengganti';
+    ? 'Ubah Jadwal Pertemuan'
+    : 'Tambah Sesi / Kuliah Pengganti';
 
   document.getElementById('editSchedOrigTanggal').value = existing ? existing.tanggal : '';
   document.getElementById('editSchedOrigMatkul').value = existing ? existing.mata_kuliah : '';
@@ -1565,7 +1602,7 @@ window.renderEditScheduleDosenPicker = function (selectedName = null) {
     html += otherNames.map(n => `<option value="${esc(n)}">${esc(n)}</option>`).join('');
     html += `</optgroup>`;
   }
-  html += `<option value="__custom__">✏️ Ketik Nama Dosen Lain / Tamu...</option>`;
+  html += `<option value="__custom__">Ketik Nama Dosen Lain / Tamu...</option>`;
   selEl.innerHTML = html;
 
   const matchedOption = [...teamNames, ...otherNames].find(n => isSameLecturer(n, currentVal));
@@ -1621,7 +1658,7 @@ window.saveEditedSchedule = async function () {
   const tanggal = document.getElementById('editSchedTanggal').value.trim();
   const mata_kuliah = document.getElementById('editSchedMatkul').value.trim();
   if (!tanggal || !mata_kuliah) {
-    showToast('⚠️ Tanggal dan Mata Kuliah wajib diisi.');
+    showToast('Tanggal dan Mata Kuliah wajib diisi.');
     return;
   }
 
@@ -1666,7 +1703,7 @@ window.saveEditedSchedule = async function () {
       originalMatkul: origMatkul || mata_kuliah,
       item: updatedItem
     },
-    '✅ Perubahan jadwal tersimpan ke cloud & sinkron ke Bot WA!'
+    'Perubahan jadwal tersimpan ke Google Sheet & sinkron ke Bot WA.'
   );
 };
 
@@ -1677,7 +1714,7 @@ window.openSyllabusModal = function (courseId) {
   const course = ACADEMIC_DATA.jadwal.find(m => m.id === courseId);
   if (!course) return;
 
-  document.getElementById('syllabusModalTitle').textContent = `📖 ${course.mata_kuliah}`;
+  document.getElementById('syllabusModalTitle').textContent = course.mata_kuliah;
   document.getElementById('syllabusModalSub').textContent = `${course.hari}, ${normalizeTime(course.jam_mulai)} – ${normalizeTime(course.jam_selesai)} WITA`;
 
   const listEl = document.getElementById('syllabusList');
@@ -1688,11 +1725,11 @@ window.openSyllabusModal = function (courseId) {
           <div class="syllabus-row">
             <div>
               <strong>Pertemuan ${esc(p.sesi || '-')} · ${esc(formatFullDateID(p.tanggal))}</strong>
-              <p>👨‍🏫 ${esc(p.dosen_pengajar || '-')} ${p.topik ? `· 📖 ${esc(p.topik)}` : ''}</p>
-              ${p.catatan ? `<p>📝 ${esc(p.catatan)}</p>` : ''}
+              <p>${esc(p.dosen_pengajar || '-')}${p.topik ? ` · ${esc(p.topik)}` : ''}</p>
+              ${p.catatan ? `<p>Catatan: ${esc(p.catatan)}</p>` : ''}
             </div>
-            <div style="display:flex; gap:6px; flex-wrap:wrap;">
-              <span class="badge ${String(p.metode || '').toLowerCase() === 'online' ? 'badge-online' : 'badge-offline'}">${esc(p.metode || 'Offline')}</span>
+            <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+              <span class="badge ${String(p.metode || '').toLowerCase() === 'online' ? 'badge-online' : 'badge-offline'}"><span class="status-dot"></span>${esc(p.metode || 'Offline')}</span>
               ${p.status ? renderStatusBadgeHtml(normalizeStatus(p.status)) : ''}
             </div>
           </div>
@@ -1740,7 +1777,7 @@ window.updateRevisionPreview = function () {
 
 window.copyRevisionMessage = function () {
   const text = document.getElementById('revisionPreviewBox')?.textContent || '';
-  copyText(text, '📋 Pesan perubahan mendadak disalin!');
+  copyText(text, 'Pesan perubahan mendadak disalin ke clipboard.');
 };
 
 window.sendRevisionToWA = function () {
@@ -1787,7 +1824,7 @@ async function pushToGoogleSheet(bodyObj, successMsg) {
     return true;
   } catch (err) {
     setSyncStatus('Tersimpan Lokal', false);
-    showToast('⚠️ Tersimpan di HP, gagal mengirim ke Google Sheet.');
+    showToast('Tersimpan lokal, gagal mengirim ke Google Sheet.');
     return false;
   }
 }

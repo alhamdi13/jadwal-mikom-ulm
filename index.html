@@ -1,51 +1,54 @@
 <!DOCTYPE html>
-<html lang="id" data-theme="dark">
+<html lang="id" data-theme="light">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
-  <title>SiJadwal — MIKOM FISIP ULM Angkatan 2026</title>
-  <meta name="description" content="Dashboard Jadwal Kuliah & Panel Ketua Kelas Magister Ilmu Komunikasi FISIP Universitas Lambung Mangkurat Angkatan 2026.">
-  <meta name="theme-color" content="#0b0f17">
+  <title>SiJadwal — Magister Ilmu Komunikasi FISIP ULM 2026</title>
+  <meta name="description" content="Portal Jadwal Kuliah & Panel Ketua Kelas Magister Ilmu Komunikasi FISIP Universitas Lambung Mangkurat Angkatan 2026.">
+  <meta name="theme-color" content="#F9F8F5">
   <meta name="apple-mobile-web-app-capable" content="yes">
 
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&display=swap" rel="stylesheet">
 
-  <link rel="stylesheet" href="styles.css?v=3.0">
+  <link rel="stylesheet" href="styles.css?v=4.0">
 </head>
 <body>
 
   <div class="app-container">
 
-    <!-- Header Atas Ringkas -->
+    <!-- Top Utility Bar -->
     <header class="top-bar">
       <div class="brand-badge">
-        <div class="icon-box">🎓</div>
-        <div>
-          <span class="brand-title">SiJadwal MIKOM ULM</span>
-          <span class="brand-sub">Angkatan 2026</span>
+        <div class="brand-mark" aria-hidden="true">MK</div>
+        <div class="brand-text">
+          <span class="brand-title">SiJadwal</span>
+          <span class="brand-sub">MIKOM FISIP ULM · Angkatan 2026</span>
         </div>
       </div>
 
       <div class="top-actions">
-        <div class="sync-pill" id="cloudStatusPill" onclick="syncFromGoogleSheet(true)" title="Klik untuk menyinkronkan ulang data dari Google Sheet">
-          <span class="sync-dot"></span>
+        <button type="button" class="sync-pill" id="cloudStatusPill" onclick="syncFromGoogleSheet(true)" title="Klik untuk menyinkronkan ulang data dari Google Sheet">
+          <span class="sync-dot" aria-hidden="true"></span>
           <span id="cloudStatusText">Memuat...</span>
-        </div>
+        </button>
         <div class="wita-clock" id="witaClock">--:-- WITA</div>
-        <button type="button" class="theme-toggle-btn" id="themeToggle" title="Ganti Tema Gelap / Terang">🌙</button>
+        <button type="button" class="theme-toggle-btn" id="themeToggle" title="Ganti Tema Terang / Gelap" aria-label="Ganti Tema">
+          <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+        </button>
       </div>
     </header>
 
-    <!-- Hero Ringkas: Spotlight Hari Ini / Terdekat -->
+    <!-- Editorial Masthead & Active Session Brief -->
     <section class="hero-card">
       <div class="hero-grid">
         <div class="hero-info">
+          <p class="hero-eyebrow">Pascasarjana FISIP · Universitas Lambung Mangkurat</p>
           <h1>Magister Ilmu Komunikasi</h1>
-          <p class="hero-subtitle">FISIP Universitas Lambung Mangkurat · Semester I (2026/2027)</p>
-          <div class="hero-tags">
-            <span class="tag" id="heroLocationTag">📍 Ruang G1.103 & Google Meet</span>
+          <p class="hero-subtitle">Jadwal Perkuliahan Semester I · Tahun Akademik 2026/2027</p>
+          <div class="hero-meta-line">
+            <span class="meta-chip" id="heroLocationTag">Ruang G1.103 · Google Meet</span>
           </div>
         </div>
 
@@ -59,56 +62,63 @@
       <div class="hero-task-banner" id="heroTaskBanner" style="display: none;"></div>
     </section>
 
-    <!-- 4 Tab Utama (Desktop) -->
+    <!-- Editorial Underline Navigation (Desktop) -->
     <nav class="main-tabs" aria-label="Menu Utama">
       <button type="button" class="main-tab-btn active" data-tab="jadwal" onclick="switchMainTab('jadwal')">
-        📅 Jadwal
+        <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+        <span>Jadwal Kuliah</span>
       </button>
       <button type="button" class="main-tab-btn" data-tab="tugas" onclick="switchMainTab('tugas')">
-        📝 Tugas <span class="tab-badge" id="desktopTaskBadge" style="display:none;">0</span>
+        <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+        <span>Papan Tugas</span>
+        <span class="tab-badge" id="desktopTaskBadge" style="display:none;">0</span>
       </button>
       <button type="button" class="main-tab-btn" data-tab="dosen" onclick="switchMainTab('dosen')">
-        👨‍🏫 Dosen &amp; Info
+        <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+        <span>Dosen &amp; Info</span>
       </button>
       <button type="button" class="main-tab-btn tab-ketua" data-tab="ketua" onclick="switchMainTab('ketua')">
-        👑 Panel Ketua
+        <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg>
+        <span>Panel Ketua</span>
       </button>
     </nav>
 
     <!-- ================================================================
-         TAB 1: JADWAL (Jum'at / Sabtu + Strip Pola Pekan Ringkas)
+         TAB 1: JADWAL (Agenda Jum'at / Sabtu + Pola Pekan Ringkas)
          ================================================================ -->
     <section id="tabJadwal" class="tab-panel active">
       <div class="schedule-toolbar">
-        <div class="day-pills">
+        <div class="day-pills" role="tablist" aria-label="Pilih Hari Perkuliahan">
           <button type="button" class="day-pill active" data-day="jumat" onclick="selectScheduleDay('jumat')">
-            🗓️ Jum'at <span class="pill-count" id="countJumat">0</span>
+            <span>Jum'at</span>
+            <span class="pill-count" id="countJumat">0</span>
           </button>
           <button type="button" class="day-pill" data-day="sabtu" onclick="selectScheduleDay('sabtu')">
-            🗓️ Sabtu <span class="pill-count" id="countSabtu">0</span>
+            <span>Sabtu</span>
+            <span class="pill-count" id="countSabtu">0</span>
           </button>
         </div>
 
         <div class="search-box">
-          <span>🔍</span>
-          <input type="text" id="searchSchedule" placeholder="Cari matkul atau dosen..." oninput="renderScheduleSection()">
+          <svg class="ico ico-muted" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+          <input type="text" id="searchSchedule" placeholder="Cari mata kuliah atau dosen..." oninput="renderScheduleSection()">
         </div>
       </div>
 
-      <!-- Banner Kuliah Pengganti (otomatis muncul jika ada jadwal di luar Jum'at/Sabtu pada Google Sheet) -->
+      <!-- Banner Kuliah Pengganti -->
       <div id="extraClassesBanner" class="extra-classes-banner" style="display: none;"></div>
 
-      <!-- Kartu Jadwal Kuliah -->
+      <!-- Daftar Agenda Jadwal Kuliah -->
       <div class="schedule-grid" id="scheduleGrid"></div>
 
-      <!-- Strip Ringkas Pola Pekan (pengganti kalender 4 bulan yang panjang) -->
+      <!-- Strip Ringkas Pola Pekan -->
       <div class="week-strip-card">
         <div class="week-strip-header">
           <div>
-            <h3>📆 Pola Pekan Terdekat</h3>
-            <p>Perkuliahan bergantian setiap pekan antara Tatap Muka (Offline) &amp; Daring (Online).</p>
+            <h3>Pola Pekan Terdekat</h3>
+            <p>Perkuliahan bergantian setiap pekan antara Tatap Muka (Offline) dan Daring (Online).</p>
           </div>
-          <span class="tag tag-soft" id="weekStripRoomInfo">Ruang G1.103</span>
+          <span class="meta-chip" id="weekStripRoomInfo">Ruang G1.103</span>
         </div>
         <div class="week-strip-grid" id="weekStripGrid"></div>
       </div>
@@ -120,26 +130,28 @@
     <section id="tabTugas" class="tab-panel" style="display: none;">
       <div class="section-header-row">
         <div>
-          <h2>📝 Papan Tugas &amp; Deadline</h2>
-          <p>Tersinkron otomatis dengan Google Sheet kelas agar selalu sama di semua HP.</p>
+          <h2>Papan Tugas &amp; Tenggat</h2>
+          <p>Tersinkron otomatis dengan Google Sheet kelas sehingga sama di seluruh perangkat.</p>
         </div>
         <div class="section-actions">
-          <button type="button" class="btn btn-icon-only" onclick="syncFromGoogleSheet(true)" title="Refresh dari Google Sheet">
-            🔄
+          <button type="button" class="btn btn-ghost btn-icon-only" onclick="syncFromGoogleSheet(true)" title="Muat ulang dari Google Sheet" aria-label="Sinkronkan ulang">
+            <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/></svg>
           </button>
-          <button type="button" class="btn btn-green" onclick="shareTasksToWAG()">
-            📢 Kirim ke WAG
+          <button type="button" class="btn btn-ghost" onclick="shareTasksToWAG()">
+            <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><polyline points="16 6 12 2 8 6"/><line x1="12" y1="2" x2="12" y2="15"/></svg>
+            <span>Bagikan ke WAG</span>
           </button>
           <button type="button" class="btn btn-primary" onclick="openTaskModal()">
-            ➕ Tambah Tugas
+            <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+            <span>Tambah Tugas</span>
           </button>
         </div>
       </div>
 
       <div class="filter-pills">
-        <button type="button" class="filter-pill active" data-tfilter="active" onclick="setTaskFilter('active')">🔥 Aktif</button>
-        <button type="button" class="filter-pill" data-tfilter="completed" onclick="setTaskFilter('completed')">✅ Selesai</button>
-        <button type="button" class="filter-pill" data-tfilter="all" onclick="setTaskFilter('all')">📚 Semua</button>
+        <button type="button" class="filter-pill active" data-tfilter="active" onclick="setTaskFilter('active')">Aktif</button>
+        <button type="button" class="filter-pill" data-tfilter="completed" onclick="setTaskFilter('completed')">Selesai</button>
+        <button type="button" class="filter-pill" data-tfilter="all" onclick="setTaskFilter('all')">Semua</button>
       </div>
 
       <div class="tasks-list" id="tasksList"></div>
@@ -151,58 +163,74 @@
     <section id="tabDosen" class="tab-panel" style="display: none;">
       <div class="section-header-row">
         <div>
-          <h2>👨‍🏫 Daftar Dosen Pengampu</h2>
-          <p>Klik tombol WhatsApp untuk menghubungi dosen secara langsung.</p>
+          <h2>Dosen Pengampu</h2>
+          <p>Direktori tim pengajar Magister Ilmu Komunikasi beserta tautan konfirmasi WhatsApp.</p>
         </div>
       </div>
 
       <div class="lecturer-grid" id="lecturerGrid"></div>
 
       <div class="info-card">
-        <h3>📍 Informasi Ruang &amp; Pengelola Kelas</h3>
+        <div class="info-card-head">
+          <h3>Informasi Ruang, Tautan Daring &amp; Pengelola</h3>
+        </div>
         <div class="info-grid">
           <div class="info-item">
-            <span class="info-icon">🏛️</span>
+            <span class="info-icon" aria-hidden="true">
+              <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18"/><path d="M5 21V7l7-4 7 4v14"/><path d="M9 21v-6h6v6"/></svg>
+            </span>
             <div>
               <strong>Gedung Pascasarjana FISIP ULM</strong>
               <p>Jl. Brigjen H. Hasan Basry, Kayu Tangi, Banjarmasin</p>
             </div>
           </div>
+
           <div class="info-item">
-            <span class="info-icon">🚪</span>
+            <span class="info-icon" aria-hidden="true">
+              <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>
+            </span>
             <div>
               <strong>Ruang Kuliah Tatap Muka</strong>
               <p id="infoCurrentRoom">Ruang G1.103 (Lantai 1)</p>
             </div>
           </div>
+
           <div class="info-item">
-            <span class="info-icon">🌐</span>
+            <span class="info-icon" aria-hidden="true">
+              <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2" ry="2"/></svg>
+            </span>
             <div>
               <strong id="infoOnlinePlatform">Google Meet (Kuliah Daring)</strong>
-              <p id="infoOnlineLink" style="word-break: break-all;">https://meet.google.com/zgx-yozw-boh</p>
-              <p id="infoOnlineMeta" style="font-size: 0.78rem; margin-top: 2px; display: none;"></p>
-              <a id="infoOnlineOpenBtn" href="https://meet.google.com/zgx-yozw-boh" target="_blank" class="btn btn-sm btn-primary" style="margin-top: 6px;">
-                🚀 Buka Google Meet
+              <p id="infoOnlineLink" class="mono-url">https://meet.google.com/zgx-yozw-boh</p>
+              <p id="infoOnlineMeta" class="info-meta-creds" style="display: none;"></p>
+              <a id="infoOnlineOpenBtn" href="https://meet.google.com/zgx-yozw-boh" target="_blank" class="btn btn-sm btn-primary" style="margin-top: 8px;">
+                Buka Google Meet
               </a>
             </div>
           </div>
+
           <div class="info-item">
-            <span class="info-icon">👩‍💼</span>
+            <span class="info-icon" aria-hidden="true">
+              <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+            </span>
             <div>
               <strong>Sekretariat Prodi MIKOM</strong>
-              <p>Ibu Masrina M.I.P (+62 821-5554-0055)</p>
-              <a href="https://wa.me/6282155540055?text=Assalamu%27alaikum%20Ibu%20Masrina%2C%20mohon%20izin%20bertanya%20mengenai%20informasi%20akademik%20MIKOM%20FISIP%20ULM." target="_blank" class="btn btn-sm btn-green" style="margin-top: 6px;">
-                💬 WA Sekretariat
+              <p>Ibu Masrina M.I.P · +62 821-5554-0055</p>
+              <a href="https://wa.me/6282155540055?text=Assalamu%27alaikum%20Ibu%20Masrina%2C%20mohon%20izin%20bertanya%20mengenai%20informasi%20akademik%20MIKOM%20FISIP%20ULM." target="_blank" class="btn btn-sm btn-ghost" style="margin-top: 8px;">
+                Hubungi Sekretariat
               </a>
             </div>
           </div>
+
           <div class="info-item">
-            <span class="info-icon">👨‍🎓</span>
+            <span class="info-icon" aria-hidden="true">
+              <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+            </span>
             <div>
               <strong>Ketua Kelas MIKOM 2026</strong>
-              <p>Samsul Aziz (+62 821-5722-6624)</p>
-              <a href="https://wa.me/6282157226624?text=Assalamu%27alaikum%20Ketua%20Kelas%20Samsul%20Aziz%2C%20izin%20koordinasi%20perkuliahan%20MIKOM%202026." target="_blank" class="btn btn-sm btn-primary" style="margin-top: 6px;">
-                💬 WA Ketua Kelas
+              <p>Samsul Aziz · +62 821-5722-6624</p>
+              <a href="https://wa.me/6282157226624?text=Assalamu%27alaikum%20Ketua%20Kelas%20Samsul%20Aziz%2C%20izin%20koordinasi%20perkuliahan%20MIKOM%202026." target="_blank" class="btn btn-sm btn-ghost" style="margin-top: 8px;">
+                Hubungi Ketua Kelas
               </a>
             </div>
           </div>
@@ -211,17 +239,18 @@
     </section>
 
     <!-- ================================================================
-         TAB 4: PANEL KETUA KELAS (3 Langkah Sederhana — 0 Istilah Teknis)
+         TAB 4: PANEL KETUA KELAS
          ================================================================ -->
     <section id="tabKetua" class="tab-panel" style="display: none;">
       <div class="section-header-row">
         <div>
-          <h2>👑 Panel Ketua Kelas (Samsul Aziz)</h2>
-          <p>Hubungi dosen, ubah jadwal langsung di sini, dan kirim pengumuman ke WAG — otomatis tersimpan ke cloud &amp; bot WA.</p>
+          <h2>Panel Ketua Kelas</h2>
+          <p>Koordinasi dosen pengampu, perbarui sesi pertemuan, dan kelola tautan kelas — tersinkron langsung ke Google Sheet &amp; Bot WhatsApp.</p>
         </div>
         <div class="section-actions">
           <button type="button" class="btn btn-primary" onclick="openEditScheduleModal()">
-            ➕ Tambah Sesi / Pengganti
+            <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+            <span>Tambah Sesi / Pengganti</span>
           </button>
         </div>
       </div>
@@ -230,9 +259,9 @@
       <div class="ketua-card">
         <div class="ketua-card-header">
           <div>
-            <span class="step-tag">LANGKAH 1</span>
-            <h3>📱 Konfirmasi WA ke Dosen Bertugas</h3>
-            <p>Menampilkan dosen yang bertugas saja. Klik tombol WA untuk menghubungi langsung dari HP Anda.</p>
+            <span class="step-tag">01 · Konfirmasi Dosen</span>
+            <h3>Konfirmasi WhatsApp ke Dosen Bertugas</h3>
+            <p>Menampilkan dosen yang terjadwal pada hari terpilih untuk konfirmasi cepat.</p>
           </div>
           <div class="day-pills compact">
             <button type="button" class="day-pill" data-kmode="tomorrow" onclick="setKetuaTargetMode('tomorrow')">Besok (H-1)</button>
@@ -244,7 +273,7 @@
         <div class="ketua-lecturers-list" id="ketuaLecturersList"></div>
 
         <div class="ketua-tip">
-          💡 Setelah dosen membalas: klik <strong>✅ FIX</strong> jika jadwal tetap, atau klik <strong>✏️ Ubah</strong> langsung di sini untuk mengganti hari, jam, metode, atau menandai libur. Perubahan otomatis tersinkron ke seluruh mahasiswa &amp; Bot WA pagi!
+          Setelah dosen membalas: pilih <strong>Tandai FIX</strong> jika jadwal tetap, atau klik <strong>Ubah</strong> untuk menyesuaikan hari, jam, metode, maupun status libur. Perubahan langsung tersinkron ke seluruh mahasiswa dan Bot WA.
         </div>
       </div>
 
@@ -252,12 +281,12 @@
       <div class="ketua-card">
         <div class="ketua-card-header">
           <div>
-            <span class="step-tag">LANGKAH 2</span>
-            <h3>📢 Pengumuman ke WAG Mahasiswa</h3>
-            <p>Teks otomatis sinkron dengan status terbaru di Google Sheet (termasuk keterangan menunggu konfirmasi dosen).</p>
+            <span class="step-tag">02 · Publikasi Grup</span>
+            <h3>Pengumuman ke WAG Mahasiswa</h3>
+            <p>Draf pesan otomatis mengikuti status terbaru dari Google Sheet.</p>
           </div>
           <button type="button" class="btn btn-warning" onclick="openRevisionModal()">
-            ⚡ Perubahan Mendadak
+            Perubahan Mendadak
           </button>
         </div>
 
@@ -265,10 +294,12 @@
 
         <div class="ketua-actions-row">
           <button type="button" class="btn btn-ghost" onclick="copyWagAnnouncement()">
-            📋 Salin Teks
+            <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+            <span>Salin Teks</span>
           </button>
           <button type="button" class="btn btn-green" onclick="sendWagAnnouncement()">
-            💬 Buka &amp; Kirim ke WAG
+            <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+            <span>Buka &amp; Kirim ke WAG</span>
           </button>
         </div>
       </div>
@@ -277,12 +308,12 @@
       <div class="ketua-card">
         <div class="ketua-card-header">
           <div>
-            <span class="step-tag">PENGATURAN CEPAT</span>
-            <h3>⚙️ Ruang Kuliah &amp; Link Google Meet / Zoom</h3>
-            <p>Ubah ke Google Meet atau Zoom di sini — otomatis tersinkron ke Google Sheet, Web Dashboard, &amp; Bot WA.</p>
+            <span class="step-tag">03 · Pengaturan Kelas</span>
+            <h3>Ruang Kuliah &amp; Tautan Daring</h3>
+            <p>Ubah ke Google Meet atau Zoom di sini — otomatis tersinkron ke Google Sheet, Web Dashboard, dan Bot WA.</p>
           </div>
-          <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
-            <span class="badge badge-online" id="quickPlatformBadge">🌐 Google Meet</span>
+          <div class="platform-controls">
+            <span class="badge badge-online" id="quickPlatformBadge">Google Meet</span>
             <div class="day-pills compact" aria-label="Pilih Platform Online">
               <button type="button" class="day-pill active" data-qplatform="meet" onclick="selectQuickPlatform('meet')">Google Meet</button>
               <button type="button" class="day-pill" data-qplatform="zoom" onclick="selectQuickPlatform('zoom')">Zoom</button>
@@ -292,35 +323,36 @@
 
         <div class="settings-form-grid">
           <div class="form-group">
-            <label class="form-label" for="inputQuickRoom">🏢 Ruang Tatap Muka (Offline)</label>
+            <label class="form-label" for="inputQuickRoom">Ruang Tatap Muka (Offline)</label>
             <input type="text" id="inputQuickRoom" class="form-input" placeholder="G1.103">
           </div>
           <div class="form-group">
-            <label class="form-label" for="inputQuickLink">🔗 Link Google Meet / Zoom</label>
+            <label class="form-label" for="inputQuickLink">Tautan Google Meet / Zoom</label>
             <input type="url" id="inputQuickLink" class="form-input" placeholder="https://meet.google.com/xxx-xxxx-xxx" oninput="onQuickLinkInput()">
           </div>
           <div class="form-group">
-            <label class="form-label" for="inputQuickMeetingId" id="labelQuickMeetingId">🔑 Kode Meet / Meeting ID (Opsional)</label>
+            <label class="form-label" for="inputQuickMeetingId" id="labelQuickMeetingId">Kode Meet / Meeting ID (Opsional)</label>
             <input type="text" id="inputQuickMeetingId" class="form-input" placeholder="zgx-yozw-boh">
           </div>
           <div class="form-group">
-            <label class="form-label" for="inputQuickPasscode" id="labelQuickPasscode">🔐 Passcode (Isi - jika Google Meet)</label>
+            <label class="form-label" for="inputQuickPasscode" id="labelQuickPasscode">Passcode (Isi - jika Google Meet)</label>
             <input type="text" id="inputQuickPasscode" class="form-input" placeholder="-">
           </div>
         </div>
 
-        <div class="ketua-tip" id="quickPlatformHint" style="margin-bottom: 12px;">
-          💡 Tempel link <strong>Google Meet</strong> atau <strong>Zoom</strong> di atas — platform &amp; Meeting ID otomatis terdeteksi. Untuk Zoom, lengkapi Passcode jika ada.
+        <div class="ketua-tip" id="quickPlatformHint" style="margin-bottom: 14px;">
+          Tempel tautan <strong>Google Meet</strong> atau <strong>Zoom</strong> di atas — platform dan Meeting ID otomatis terdeteksi. Untuk Zoom, lengkapi Passcode jika diperlukan.
         </div>
 
-        <div class="ketua-actions-row" style="justify-content: space-between; align-items: center;">
-          <span id="quickSyncInfo" style="font-size: 0.78rem; color: var(--text-secondary);"></span>
-          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+        <div class="ketua-actions-row settings-footer-row">
+          <span id="quickSyncInfo" class="sync-note"></span>
+          <div class="settings-footer-btns">
             <button type="button" class="btn btn-ghost" onclick="testQuickLink()">
-              🔗 Tes Link
+              <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
+              <span>Tes Tautan</span>
             </button>
             <button type="button" class="btn btn-primary" id="btnSaveQuickSettings" onclick="saveQuickSettings()">
-              💾 Simpan &amp; Sinkronkan
+              Simpan &amp; Sinkronkan
             </button>
           </div>
         </div>
@@ -335,8 +367,8 @@
   <div class="modal-overlay" id="taskModalOverlay" onclick="closeModal('taskModalOverlay')">
     <div class="modal-content" onclick="event.stopPropagation()">
       <div class="modal-header">
-        <h3 id="taskModalTitle">➕ Tambah Catatan Tugas</h3>
-        <button type="button" class="modal-close" onclick="closeModal('taskModalOverlay')">&times;</button>
+        <h3 id="taskModalTitle">Tambah Catatan Tugas</h3>
+        <button type="button" class="modal-close" onclick="closeModal('taskModalOverlay')" aria-label="Tutup">&times;</button>
       </div>
       <div class="modal-body">
         <input type="hidden" id="inputTaskId">
@@ -349,11 +381,11 @@
           <input type="text" id="inputTaskTitle" class="form-input" placeholder="Contoh: Makalah & PPT Presentasi Kelompok">
         </div>
         <div class="form-group">
-          <label class="form-label" for="inputTaskDeadline">Batas Waktu (Deadline)</label>
+          <label class="form-label" for="inputTaskDeadline">Batas Waktu (Tenggat)</label>
           <input type="text" id="inputTaskDeadline" class="form-input" placeholder="Contoh: Kamis, 10 Des 2026 (23.59 WITA)">
         </div>
         <div class="form-group">
-          <label class="form-label" for="inputTaskDriveUrl">Link Google Drive (Opsional)</label>
+          <label class="form-label" for="inputTaskDriveUrl">Tautan Google Drive (Opsional)</label>
           <input type="url" id="inputTaskDriveUrl" class="form-input" placeholder="https://drive.google.com/drive/folders/...">
         </div>
         <div class="form-group">
@@ -363,7 +395,7 @@
       </div>
       <div class="modal-footer">
         <button type="button" class="btn btn-ghost" onclick="closeModal('taskModalOverlay')">Batal</button>
-        <button type="button" class="btn btn-primary" onclick="saveTaskFromModal()">💾 Simpan Tugas</button>
+        <button type="button" class="btn btn-primary" onclick="saveTaskFromModal()">Simpan Tugas</button>
       </div>
     </div>
   </div>
@@ -375,10 +407,10 @@
     <div class="modal-content modal-lg" onclick="event.stopPropagation()">
       <div class="modal-header">
         <div>
-          <h3 id="syllabusModalTitle">📖 Rincian Pertemuan</h3>
+          <h3 id="syllabusModalTitle">Rincian Pertemuan</h3>
           <p id="syllabusModalSub" class="modal-sub"></p>
         </div>
-        <button type="button" class="modal-close" onclick="closeModal('syllabusModalOverlay')">&times;</button>
+        <button type="button" class="modal-close" onclick="closeModal('syllabusModalOverlay')" aria-label="Tutup">&times;</button>
       </div>
       <div class="modal-body">
         <div class="syllabus-list" id="syllabusList"></div>
@@ -395,8 +427,8 @@
   <div class="modal-overlay" id="revisionModalOverlay" onclick="closeModal('revisionModalOverlay')">
     <div class="modal-content" onclick="event.stopPropagation()">
       <div class="modal-header">
-        <h3>⚡ Pengumuman Perubahan Mendadak</h3>
-        <button type="button" class="modal-close" onclick="closeModal('revisionModalOverlay')">&times;</button>
+        <h3>Pengumuman Perubahan Mendadak</h3>
+        <button type="button" class="modal-close" onclick="closeModal('revisionModalOverlay')" aria-label="Tutup">&times;</button>
       </div>
       <div class="modal-body">
         <div class="form-group">
@@ -406,10 +438,10 @@
         <div class="form-group">
           <label class="form-label" for="inputRevType">Jenis Perubahan</label>
           <select id="inputRevType" class="form-input" onchange="updateRevisionPreview()">
-            <option value="waktu">⏰ Pergeseran Jam / Hari</option>
-            <option value="mode">🌐 Perubahan Online / Offline / Ruang</option>
-            <option value="dosen">👨‍🏫 Pergantian Dosen Pengampu</option>
-            <option value="libur">❌ Perkuliahan Ditunda / Tugas Mandiri</option>
+            <option value="waktu">Pergeseran Jam / Hari</option>
+            <option value="mode">Perubahan Online / Offline / Ruang</option>
+            <option value="dosen">Pergantian Dosen Pengampu</option>
+            <option value="libur">Perkuliahan Ditunda / Tugas Mandiri</option>
           </select>
         </div>
         <div class="form-group">
@@ -418,16 +450,16 @@
         </div>
         <div class="form-group">
           <label class="form-label" for="inputRevNote">Catatan Tambahan (Opsional)</label>
-          <input type="text" id="inputRevNote" class="form-input" placeholder="Contoh: Mohon bergabung 10 menit sebelum mulai" oninput="updateRevisionPreview()">
+          <input type="text" id="inputRevNote" class="form-input" placeholder="Contoh: Materi sudah diunggah di Google Drive" oninput="updateRevisionPreview()">
         </div>
         <div class="form-group">
-          <label class="form-label">Pratinjau Pesan WAG:</label>
+          <label class="form-label">Pratinjau Pesan WAG</label>
           <pre class="wag-preview-box compact" id="revisionPreviewBox"></pre>
         </div>
       </div>
       <div class="modal-footer">
-        <button type="button" class="btn btn-ghost" onclick="copyRevisionMessage()">📋 Salin</button>
-        <button type="button" class="btn btn-green" onclick="sendRevisionToWA()">💬 Kirim ke WAG</button>
+        <button type="button" class="btn btn-ghost" onclick="copyRevisionMessage()">Salin</button>
+        <button type="button" class="btn btn-green" onclick="sendRevisionToWA()">Kirim ke WAG</button>
       </div>
     </div>
   </div>
@@ -438,8 +470,8 @@
   <div class="modal-overlay" id="editScheduleModalOverlay" onclick="closeModal('editScheduleModalOverlay')">
     <div class="modal-content" onclick="event.stopPropagation()">
       <div class="modal-header">
-        <h3 id="editScheduleModalTitle">✏️ Ubah Jadwal Pertemuan</h3>
-        <button type="button" class="modal-close" onclick="closeModal('editScheduleModalOverlay')">&times;</button>
+        <h3 id="editScheduleModalTitle">Ubah Jadwal Pertemuan</h3>
+        <button type="button" class="modal-close" onclick="closeModal('editScheduleModalOverlay')" aria-label="Tutup">&times;</button>
       </div>
       <div class="modal-body">
         <input type="hidden" id="editSchedOrigTanggal">
@@ -454,79 +486,88 @@
 
         <div class="settings-form-grid" style="margin-bottom: 0;">
           <div class="form-group">
-            <label class="form-label" for="editSchedTanggal">🗓️ Tanggal Kuliah</label>
+            <label class="form-label" for="editSchedTanggal">Tanggal Kuliah</label>
             <input type="date" id="editSchedTanggal" class="form-input">
           </div>
           <div class="form-group">
-            <label class="form-label" for="editSchedStatus">📌 Status Konfirmasi</label>
+            <label class="form-label" for="editSchedStatus">Status Konfirmasi</label>
             <select id="editSchedStatus" class="form-input">
-              <option value="FIX">✅ FIX (Terkonfirmasi)</option>
-              <option value="Berubah">⚠️ Berubah (Ada Penyesuaian)</option>
-              <option value="Menunggu">⏳ Menunggu Konfirmasi Dosen</option>
-              <option value="Libur">❌ Libur / Ditunda</option>
+              <option value="FIX">FIX (Terkonfirmasi)</option>
+              <option value="Berubah">Berubah (Ada Penyesuaian)</option>
+              <option value="Menunggu">Menunggu Konfirmasi Dosen</option>
+              <option value="Libur">Libur / Ditunda</option>
             </select>
           </div>
         </div>
 
         <div class="settings-form-grid" style="margin-bottom: 0;">
           <div class="form-group">
-            <label class="form-label" for="editSchedJamMulai">⏰ Jam Mulai (WITA)</label>
+            <label class="form-label" for="editSchedJamMulai">Jam Mulai (WITA)</label>
             <input type="text" id="editSchedJamMulai" class="form-input" placeholder="14.00">
           </div>
           <div class="form-group">
-            <label class="form-label" for="editSchedJamSelesai">⏰ Jam Selesai (WITA)</label>
+            <label class="form-label" for="editSchedJamSelesai">Jam Selesai (WITA)</label>
             <input type="text" id="editSchedJamSelesai" class="form-input" placeholder="16.30">
           </div>
         </div>
 
         <div class="form-group">
-          <label class="form-label" for="editSchedMetode">📍 Metode Kuliah</label>
+          <label class="form-label" for="editSchedMetode">Metode Kuliah</label>
           <select id="editSchedMetode" class="form-input">
-            <option value="Offline">🟢 Offline (Tatap Muka)</option>
-            <option value="Online">🌐 Online (Google Meet / Zoom)</option>
+            <option value="Offline">Offline (Tatap Muka)</option>
+            <option value="Online">Online (Google Meet / Zoom)</option>
           </select>
         </div>
 
         <div class="form-group">
-          <label class="form-label" for="editSchedDosenSelect">👨‍🏫 Dosen Bertugas (1-Klik Tim Pengajar)</label>
+          <label class="form-label" for="editSchedDosenSelect">Dosen Bertugas (Tim Pengajar)</label>
           <div id="editSchedTeamChips" style="display:flex; flex-wrap:wrap; gap:6px; margin-bottom:8px;"></div>
           <select id="editSchedDosenSelect" class="form-input" onchange="onEditSchedDosenSelectChange()"></select>
           <input type="text" id="editSchedDosenCustom" class="form-input" placeholder="Ketik nama dosen pengganti / tamu..." style="display:none; margin-top:8px;">
         </div>
 
         <div class="form-group">
-          <label class="form-label" for="editSchedLokasi">🏢 Ruang / Link Khusus (Opsional — kosongkan untuk pakai default)</label>
+          <label class="form-label" for="editSchedLokasi">Ruang / Tautan Khusus (Opsional — kosongkan untuk default)</label>
           <input type="text" id="editSchedLokasi" class="form-input" placeholder="Misal: Ruang G1.104 atau https://zoom.us/...">
         </div>
 
         <div class="form-group">
-          <label class="form-label" for="editSchedCatatan">📝 Catatan untuk Mahasiswa (Opsional)</label>
+          <label class="form-label" for="editSchedCatatan">Catatan untuk Mahasiswa (Opsional)</label>
           <input type="text" id="editSchedCatatan" class="form-input" placeholder="Misal: Mundur ke jam 15.00 atas arahan dosen / Diganti tugas mandiri">
         </div>
       </div>
       <div class="modal-footer">
         <button type="button" class="btn btn-ghost" onclick="closeModal('editScheduleModalOverlay')">Batal</button>
-        <button type="button" class="btn btn-green" onclick="saveEditedSchedule()">💾 Simpan Perubahan</button>
+        <button type="button" class="btn btn-primary" onclick="saveEditedSchedule()">Simpan Perubahan</button>
       </div>
     </div>
   </div>
 
-  <!-- Navigasi Bawah Khusus HP (4 Tab Persis Sama) -->
+  <!-- Navigasi Bawah Khusus HP (4 Tab) -->
   <nav class="mobile-bottom-nav" aria-label="Menu Mobile">
     <button type="button" class="mobile-nav-item active" data-tab="jadwal" onclick="switchMainTab('jadwal')">
-      <span class="mobile-nav-icon">📅</span>
+      <span class="mobile-nav-icon">
+        <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+      </span>
       <span>Jadwal</span>
     </button>
     <button type="button" class="mobile-nav-item" data-tab="tugas" onclick="switchMainTab('tugas')">
-      <span class="mobile-nav-icon">📝<span class="mobile-badge" id="mobileTaskBadge" style="display:none;">0</span></span>
+      <span class="mobile-nav-icon">
+        <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+        <span class="mobile-badge" id="mobileTaskBadge" style="display:none;">0</span>
+      </span>
       <span>Tugas</span>
     </button>
     <button type="button" class="mobile-nav-item" data-tab="dosen" onclick="switchMainTab('dosen')">
-      <span class="mobile-nav-icon">👨‍🏫</span>
+      <span class="mobile-nav-icon">
+        <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+      </span>
       <span>Dosen</span>
     </button>
     <button type="button" class="mobile-nav-item" data-tab="ketua" onclick="switchMainTab('ketua')">
-      <span class="mobile-nav-icon">👑</span>
+      <span class="mobile-nav-icon">
+        <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/></svg>
+      </span>
       <span>Ketua</span>
     </button>
   </nav>
@@ -534,7 +575,7 @@
   <!-- Toast Notifikasi -->
   <div class="toast-container" id="toastContainer"></div>
 
-  <script src="schedule_data.js?v=3.0"></script>
-  <script src="app.js?v=3.1"></script>
+  <script src="schedule_data.js?v=4.0"></script>
+  <script src="app.js?v=4.0"></script>
 </body>
 </html>
